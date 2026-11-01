@@ -1,0 +1,23 @@
+// Hệ số MET tham khảo: Compendium of Physical Activities (Ainsworth và cộng sự, 2011)
+export const EXERCISES = [
+  { code: 'walking', name: 'Đi bộ (5 km/h)', category: 'Cardio', met: 3.5 },
+  { code: 'brisk_walking', name: 'Đi bộ nhanh (6.5 km/h)', category: 'Cardio', met: 5.0 },
+  { code: 'running_8', name: 'Chạy bộ (8 km/h)', category: 'Cardio', met: 8.3 },
+  { code: 'running_10', name: 'Chạy bộ (10 km/h)', category: 'Cardio', met: 9.8 },
+  { code: 'cycling', name: 'Đạp xe (16–19 km/h)', category: 'Cardio', met: 6.8 },
+  { code: 'swimming', name: 'Bơi lội (vừa phải)', category: 'Cardio', met: 5.8 },
+  { code: 'jump_rope', name: 'Nhảy dây', category: 'Cardio', met: 11.8 },
+  { code: 'gym_weights', name: 'Gym – tập tạ', category: 'Sức mạnh', met: 5.0 },
+  { code: 'gym_circuit', name: 'Gym – circuit training', category: 'Sức mạnh', met: 8.0 },
+  { code: 'calisthenics', name: 'Bodyweight (hít đất, gập bụng)', category: 'Sức mạnh', met: 3.8 },
+  { code: 'yoga', name: 'Yoga (Hatha)', category: 'Linh hoạt', met: 2.5 },
+  { code: 'yoga_power', name: 'Yoga (Power/Vinyasa)', category: 'Linh hoạt', met: 4.0 },
+  { code: 'pilates', name: 'Pilates', category: 'Linh hoạt', met: 3.0 },
+  { code: 'badminton', name: 'Cầu lông', category: 'Thể thao', met: 5.5 },
+  { code: 'football', name: 'Bóng đá', category: 'Thể thao', met: 7.0 },
+  { code: 'basketball', name: 'Bóng rổ', category: 'Thể thao', met: 6.5 },
+  { code: 'tennis', name: 'Quần vợt', category: 'Thể thao', met: 7.3 },
+  { code: 'pickleball', name: 'Pickleball', category: 'Thể thao', met: 4.5 },
+  { code: 'dancing', name: 'Nhảy aerobic / Zumba', category: 'Cardio', met: 6.5 },
+  { code: 'hiit', name: 'HIIT', category: 'Cardio', met: 8.0 },
+];
