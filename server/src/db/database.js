@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { config } from '../config.js';
+import { runMigrations } from './migrations.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 let db = null;
@@ -15,6 +16,7 @@ export function getDb() {
   db.exec('PRAGMA foreign_keys = ON;');
   if (config.dbPath !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
   db.exec(fs.readFileSync(path.join(here, 'schema.sql'), 'utf8'));
+  runMigrations(db);
   return db;
 }
 
