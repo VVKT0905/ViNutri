@@ -3,43 +3,66 @@ import { api, qs } from '../api.js';
 import { fmtNum, SOURCE_LABEL } from '../utils.js';
 import { Empty, Field, Loading, Tabs } from './ui.jsx';
 
-/** Ô tìm kiếm thực phẩm (dùng chung cho nhật ký, công thức, kê thực đơn). */
-export function FoodSearch({ onSelect, autoFocus = true, kind }) {
+/** Một dòng thực phẩm trong danh sách chọn. */
+function FoodRow({ f, onSelect, hint }) {
+  return (
+    <div className="food-row" onClick={() => onSelect(f)}>
+      <div>
+        <div style={{ fontWeight: 600 }}>
+          {f.name} {f.brand && <small>· {f.brand}</small>}
+        </div>
+        <small>
+          {f.category} · {f.servingLabel} ({fmtNum(f.servingG)} {f.unit}) {f.source !== 'SYSTEM' && <span className="badge">{SOURCE_LABEL[f.source]}</span>}
+          {hint && <span className="badge green">{hint}</span>}
+        </small>
+      </div>
+      <div className="kcal">
+        {fmtNum((f.nutrients.kcal * f.servingG) / 100)} kcal
+        <div>
+          <small>/{f.servingLabel}</small>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Ô tìm kiếm thực phẩm (dùng chung cho nhật ký, công thức, kê thực đơn).
+ *  Có mealType: khi chưa gõ gì, hiện trước các món người dùng hay ăn ở bữa đó. */
+export function FoodSearch({ onSelect, autoFocus = true, kind, mealType }) {
   const [q, setQ] = useState('');
   const [items, setItems] = useState(null);
+  const [frequent, setFrequent] = useState([]);
   useEffect(() => {
     const t = setTimeout(() => {
       api.get(`/foods${qs({ q, kind, pageSize: 25 })}`).then((d) => setItems(d.items)).catch(() => setItems([]));
     }, 250);
     return () => clearTimeout(t);
   }, [q, kind]);
+  useEffect(() => {
+    if (!mealType) return;
+    api.get(`/diary/frequent?mealType=${mealType}`).then((d) => setFrequent(d.items)).catch(() => setFrequent([]));
+  }, [mealType]);
+  const showFrequent = !q.trim() && frequent.length > 0;
+  const frequentIds = new Set(frequent.map((f) => f.id));
   return (
     <div className="stack">
       <input autoFocus={autoFocus} placeholder="Tìm món: phở, cơm tấm, ức gà, sữa chua... (gõ không dấu cũng được)" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div style={{ maxHeight: 340, overflowY: 'auto' }}>
+      <div className="food-results">
+        {showFrequent && (
+          <>
+            <div className="list-label">Hay ăn ở bữa này</div>
+            {frequent.map((f) => (
+              <FoodRow key={`fr-${f.id}`} f={f} onSelect={onSelect} hint={`${f.timesLogged} lần / 30 ngày`} />
+            ))}
+            <div className="list-label">Tất cả thực phẩm</div>
+          </>
+        )}
         {items === null ? (
           <Loading />
         ) : items.length === 0 ? (
           <Empty>Không tìm thấy. Bạn có thể tự thêm thực phẩm ở mục "Thực phẩm & công thức".</Empty>
         ) : (
-          items.map((f) => (
-            <div key={f.id} className="food-row" onClick={() => onSelect(f)}>
-              <div>
-                <div style={{ fontWeight: 600 }}>
-                  {f.name} {f.brand && <small>· {f.brand}</small>}
-                </div>
-                <small>
-                  {f.category} · {f.servingLabel} ({fmtNum(f.servingG)} {f.unit}) {f.source !== 'SYSTEM' && <span className="badge">{SOURCE_LABEL[f.source]}</span>}
-                </small>
-              </div>
-              <div className="kcal">
-                {fmtNum((f.nutrients.kcal * f.servingG) / 100)} kcal
-                <div>
-                  <small>/{f.servingLabel}</small>
-                </div>
-              </div>
-            </div>
-          ))
+          items.filter((f) => !showFrequent || !frequentIds.has(f.id)).map((f) => <FoodRow key={f.id} f={f} onSelect={onSelect} />)
         )}
       </div>
     </div>
@@ -70,7 +93,7 @@ export function QuantityForm({ food, onSubmit, submitLabel = 'Thêm vào nhật 
       </div>
       <div className="grid g2">
         <Field label="Số lượng">
-          <input type="number" step="0.25" min="0.01" value={quantity} onChange={(e) => setQuantity(e.target.value)} required />
+          <input type="number" step="any" min="0.01" inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)} required />
         </Field>
         <Field label="Đơn vị">
           <select value={unit} onChange={(e) => { setUnit(e.target.value); setQuantity(e.target.value === 'SERVING' ? 1 : food.servingG); }}>
@@ -259,7 +282,7 @@ export function PhotoRecognizer({ onConfirm }) {
 }
 
 /** Hộp thoại thêm món vào nhật ký với 3 cách nhập. */
-export function AddFoodPanel({ onAdd, onAddMany }) {
+export function AddFoodPanel({ onAdd, onAddMany, mealType }) {
   const [tab, setTab] = useState('search');
   const [food, setFood] = useState(null);
   const [source, setSource] = useState('MANUAL');
@@ -284,7 +307,7 @@ export function AddFoodPanel({ onAdd, onAddMany }) {
           { value: 'photo', label: '📸 Ảnh AI' },
         ]}
       />
-      {tab === 'search' && <FoodSearch onSelect={(f) => { setSource('MANUAL'); setFood(f); }} />}
+      {tab === 'search' && <FoodSearch mealType={mealType} onSelect={(f) => { setSource('MANUAL'); setFood(f); }} />}
       {tab === 'barcode' && <BarcodeScanner onFound={(f) => { setSource('BARCODE'); setFood(f); }} />}
       {tab === 'photo' && <PhotoRecognizer onConfirm={onAddMany} />}
     </>

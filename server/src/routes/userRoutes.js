@@ -68,6 +68,7 @@ r.delete('/foods/:id', (req, res) => {
 });
 
 // ----- Nhóm 3: Nhật ký ăn uống, nước, cảnh báo -----
+r.get('/diary/frequent', onlyUser, (req, res) => res.json({ items: DiaryService.frequentFoods(req.user, req.query.mealType) }));
 r.get('/diary', onlyUser, (req, res) => res.json(DiaryService.getDay(req.user.id, req.query.date)));
 r.post('/diary', onlyUser, (req, res) => res.status(201).json(DiaryService.addEntry(req.user, req.body || {})));
 r.post('/diary/batch', onlyUser, (req, res) => res.status(201).json(DiaryService.addMany(req.user, req.body || {})));

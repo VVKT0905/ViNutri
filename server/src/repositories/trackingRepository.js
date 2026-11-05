@@ -50,6 +50,21 @@ export const DiaryRepository = {
     return this.findById(Number(lastInsertRowid));
   },
 
+  /** Món người dùng hay ghi ở một bữa trong N ngày gần nhất (nhiều lần nhất trước). */
+  frequentFoods(userId, mealType, since, limit = 12) {
+    return q
+      .all(
+        `SELECT f.*, COUNT(*) AS times FROM diary_entries d JOIN foods f ON f.id = d.food_id
+         WHERE d.user_id = ? AND d.meal_type = ? AND d.log_date >= ?
+         GROUP BY f.id ORDER BY times DESC, MAX(d.id) DESC LIMIT ?`,
+        userId,
+        mealType,
+        since,
+        limit,
+      )
+      .map((r) => ({ food: Food.fromRow(r), times: r.times }));
+  },
+
   update(e) {
     q.run('UPDATE diary_entries SET meal_type = ?, quantity = ?, unit = ?, grams = ? WHERE id = ?', e.mealType, e.quantity, e.unit, e.grams, e.id);
     return this.findById(e.id);

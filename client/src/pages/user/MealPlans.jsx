@@ -31,7 +31,7 @@ function GenerateForm({ onDone, aiAvailable }) {
             {[1, 3, 5, 7, 14].map((d) => <option key={d} value={d}>{d} ngày</option>)}
           </select>
         </Field>
-        <Field label="Ngân sách/ngày (đ)" hint="Bỏ trống = theo hồ sơ"><input type="number" step="5000" value={f.dailyBudgetVnd} onChange={(e) => setF({ ...f, dailyBudgetVnd: e.target.value })} /></Field>
+        <Field label="Ngân sách/ngày (đ)" hint="Bỏ trống = theo hồ sơ"><input type="number" step="1000" value={f.dailyBudgetVnd} onChange={(e) => setF({ ...f, dailyBudgetVnd: e.target.value })} /></Field>
       </div>
       <label className="check">
         <input type="checkbox" checked={f.withAdvice} onChange={(e) => setF({ ...f, withAdvice: e.target.checked })} /> Kèm lời khuyên {aiAvailable ? 'từ AI Gemini' : '(theo luật – chưa cấu hình AI)'}

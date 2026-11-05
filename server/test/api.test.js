@@ -115,6 +115,17 @@ test('Tìm kiếm thực phẩm không dấu', async () => {
   assert.ok(r.data.items.some((f) => f.name === 'Phở bò'));
 });
 
+test('Nhật ký: món hay ăn theo bữa (sắp theo số lần ghi)', async () => {
+  const r = await call('GET', '/diary/frequent?mealType=BREAKFAST', { token: tokens.user });
+  assert.equal(r.status, 200);
+  assert.ok(r.data.items.length > 0 && r.data.items.length <= 12);
+  assert.ok(r.data.items.every((f) => f.id && f.name && f.nutrients));
+  const counts = r.data.items.map((f) => f.timesLogged);
+  assert.deepEqual(counts, [...counts].sort((a, b) => b - a));
+  const bad = await call('GET', '/diary/frequent?mealType=BRUNCH', { token: tokens.user });
+  assert.equal(bad.status, 400);
+});
+
 test('Nhật ký: thêm món, tổng hợp ngày và cảnh báo vượt natri', async () => {
   const foods = await call('GET', '/foods?q=nuoc%20mam', { token: tokens.user });
   const fishSauce = foods.data.items[0];

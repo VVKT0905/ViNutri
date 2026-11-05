@@ -103,7 +103,7 @@ function GoalForm({ goal, meta, onSaved }) {
           </>
         )}
         <Field label="Ngân sách ăn uống/ngày (đ)">
-          <input type="number" step="5000" value={f.dailyBudgetVnd} onChange={set('dailyBudgetVnd')} />
+          <input type="number" step="1000" value={f.dailyBudgetVnd} onChange={set('dailyBudgetVnd')} />
         </Field>
       </div>
       <div>

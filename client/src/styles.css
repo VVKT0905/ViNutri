@@ -190,3 +190,5 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .auth-hero { display: none; }
   .macro-row { grid-template-columns: 90px 1fr 96px; }
 }
+.food-results { min-height: 340px; max-height: 340px; overflow-y: auto; }
+.list-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 8px 10px 2px; }

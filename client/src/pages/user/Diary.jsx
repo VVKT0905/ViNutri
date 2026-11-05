@@ -133,7 +133,7 @@ export default function Diary() {
       )}
       {adding && (
         <Modal title={`Thêm món – ${MEALS.find((m) => m.code === adding).label}`} onClose={() => setAdding(null)}>
-          <AddFoodPanel onAdd={add} onAddMany={addMany} />
+          <AddFoodPanel mealType={adding} onAdd={add} onAddMany={addMany} />
         </Modal>
       )}
       {editing && (

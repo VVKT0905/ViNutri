@@ -5,7 +5,7 @@ import { ExerciseRepository } from '../repositories/activityRepository.js';
 import { FoodService } from './foodService.js';
 import { ProfileService } from './profileService.js';
 import { AlertService } from './alertService.js';
-import { check, forbidden, notFound, nowTimeHM, todayISO } from '../utils/common.js';
+import { addDays, check, forbidden, notFound, nowTimeHM, todayISO } from '../utils/common.js';
 
 const SOURCES = ['MANUAL', 'BARCODE', 'AI_PHOTO', 'MEAL_PLAN', 'SUGGESTION'];
 
@@ -22,6 +22,15 @@ export const DiaryService = {
       target,
       countExerciseKcal: settings.countExerciseKcal,
     });
+  },
+
+  /** Món hay ăn ở bữa này (30 ngày gần nhất) – hiển thị sẵn khi mở hộp thêm món. */
+  frequentFoods(user, mealType) {
+    const meal = check.oneOf(mealType, 'Bữa ăn', MEAL_TYPES);
+    const since = addDays(todayISO(), -30);
+    return DiaryRepository.frequentFoods(user.id, meal, since)
+      .filter(({ food }) => food.isVisibleTo(user))
+      .map(({ food, times }) => ({ ...food.toJSON(), timesLogged: times }));
   },
 
   addEntry(user, data) {
