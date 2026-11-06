@@ -163,7 +163,7 @@ export default function MealPlans() {
                   <b>💡 Nhận xét thực đơn</b>
                   <button className="btn ghost sm" disabled={adviceBusy} onClick={refreshAdvice}>{adviceBusy ? 'Đang viết...' : meta?.aiAvailable ? '✨ Viết lại bằng AI' : 'Cập nhật'}</button>
                 </div>
-                {plan.data.aiAdvice || 'Chưa có nhận xét.'}
+                {adviceBusy ? <span className="muted">AI đang đọc thực đơn và viết nhận xét (thường mất 10–15 giây)…</span> : plan.data.aiAdvice || 'Chưa có nhận xét.'}
               </div>
             )}
           </div>

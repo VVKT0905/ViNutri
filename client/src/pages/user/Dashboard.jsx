@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { AlertItem, ErrorBox, LimitBar, Loading, MacroRow, Ring, Stat, useAsync, useToast } from '../../components/ui.jsx';
+import { AlertItem, Empty, ErrorBox, LimitBar, Loading, MacroRow, Ring, Stat, useAsync, useToast } from '../../components/ui.jsx';
 import { fmtNum, mealLabel, todayISO } from '../../utils.js';
 
 export default function Dashboard() {
@@ -160,7 +160,8 @@ export default function Dashboard() {
           <h3>📅 Năng lượng 7 ngày qua</h3>
           <Link to="/reports">Xem báo cáo chi tiết →</Link>
         </div>
-        {week.data && (
+        {week.data && !week.data.daily.some((x) => x.kcal > 0) && <Empty>Chưa có nhật ký trong 7 ngày qua. Ghi bữa ăn đầu tiên để bắt đầu theo dõi.</Empty>}
+        {week.data && week.data.daily.some((x) => x.kcal > 0) && (
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={week.data.daily.map((x) => ({ ...x, day: x.date.slice(8, 10) + '/' + x.date.slice(5, 7) }))}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />

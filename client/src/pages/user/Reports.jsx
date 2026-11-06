@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api, qs } from '../../api.js';
-import { ErrorBox, Field, Loading, Stat, useAsync, useToast } from '../../components/ui.jsx';
+import { Empty, ErrorBox, Field, Loading, Stat, useAsync, useToast } from '../../components/ui.jsx';
 import { addDays, fmtDate, fmtNum, MEALS, todayISO } from '../../utils.js';
 
 export function ReportBody({ r }) {
   const t = r.target;
   const daily = r.daily.map((d) => ({ ...d, day: fmtDate(d.date).slice(0, 5) }));
+  const hasData = daily.some((d) => d.kcal > 0);
   const macro = [
     { name: 'Đạm', value: r.macroBalance.actual.protein, color: '#2f6fd6' },
     { name: 'Tinh bột', value: r.macroBalance.actual.carbs, color: '#d9a02b' },
@@ -28,6 +29,10 @@ export function ReportBody({ r }) {
       <div className="grid g3">
         <div className="card span2">
           <h3>Xu hướng năng lượng & macro theo ngày</h3>
+          {!hasData ? (
+            <Empty>Chưa có nhật ký trong khoảng ngày này. Hãy ghi bữa ăn để xem xu hướng.</Empty>
+          ) : (
+          <>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={daily}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -52,6 +57,8 @@ export function ReportBody({ r }) {
               <Line isAnimationActive={false} dataKey="fiber" name="Xơ (g)" stroke="#19663f" strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
+          </>
+          )}
         </div>
         <div className="card">
           <h3>Cân bằng macro (% năng lượng)</h3>
