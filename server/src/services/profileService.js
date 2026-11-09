@@ -1,5 +1,5 @@
 import { BodyProfile } from '../domain/BodyProfile.js';
-import { Goal } from '../domain/Goal.js';
+import { Goal, VegetarianDays } from '../domain/Goal.js';
 import { NutritionTarget } from '../domain/NutritionTarget.js';
 import { BodyMeasurement } from '../domain/Activity.js';
 import { ActivityLevel, Condition, DietType, GoalType } from '../domain/enums.js';
@@ -25,7 +25,8 @@ export const ProfileService = {
     return { ...ctx, recommended: ctx.body.isComplete() ? NutritionTarget.recommend(ctx.body, ctx.goal) : null };
   },
 
-  updateBody(userId, data) {
+  /** @param {{minAge?: number}} opts  thành viên gia đình phụ thuộc được phép từ 2 tuổi */
+  updateBody(userId, data, { minAge = 10 } = {}) {
     const today = todayISO();
     const birthDate = check.date(data.birthDate, 'Ngày sinh');
     const profile = new BodyProfile({
@@ -38,7 +39,7 @@ export const ProfileService = {
       activityLevel: check.oneOf(data.activityLevel, 'Mức độ vận động', Object.keys(ActivityLevel)),
     });
     const age = profile.getAge(today);
-    if (age < 10 || age > 100) throw badRequest('Ứng dụng hỗ trợ người dùng từ 10 đến 100 tuổi');
+    if (age < minAge || age > 100) throw badRequest(`Ứng dụng hỗ trợ người dùng từ ${minAge} đến 100 tuổi`);
 
     const previous = ProfileRepository.getBody(userId);
     ProfileRepository.saveBody(profile);
@@ -67,6 +68,7 @@ export const ProfileService = {
         .filter(Boolean)
         .slice(0, 30),
       dailyBudgetVnd: check.number(data.dailyBudgetVnd ?? 150000, 'Ngân sách/ngày', { min: 20000, max: 5000000 }),
+      vegetarianDays: check.oneOf(data.vegetarianDays ?? 'NONE', 'Lịch ăn chay', Object.keys(VegetarianDays)),
     });
     ProfileRepository.saveGoal(goal);
     this._refreshTargetIfAuto(userId);

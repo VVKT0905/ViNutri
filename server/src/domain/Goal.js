@@ -1,4 +1,8 @@
 import { normalizeText, parseJSON } from '../utils/common.js';
+import { isLastLunarDay, solarToLunar } from './LunarCalendar.js';
+
+/** Lịch ăn chay theo âm lịch: TWO = mùng 1 & rằm; FOUR = mùng 1, 14, rằm và ngày cuối tháng. */
+export const VegetarianDays = Object.freeze({ NONE: 'Không', TWO: 'Mùng 1 & rằm', FOUR: 'Mùng 1, 14, rằm, cuối tháng' });
 
 /** Mục tiêu dinh dưỡng + chế độ ăn đặc thù + bệnh lý cần quản lý. */
 export class Goal {
@@ -13,6 +17,7 @@ export class Goal {
     eatingEnd = '20:00',
     excludedKeywords = [],
     dailyBudgetVnd = 150000,
+    vegetarianDays = 'NONE',
   }) {
     this.userId = userId;
     this.goalType = goalType;
@@ -24,6 +29,15 @@ export class Goal {
     this.eatingEnd = eatingEnd;
     this.excludedKeywords = excludedKeywords;
     this.dailyBudgetVnd = dailyBudgetVnd;
+    this.vegetarianDays = vegetarianDays;
+  }
+
+  /** Ngày dương lịch `iso` có phải ngày ăn chay theo lịch âm người dùng đăng ký không. */
+  isVegetarianDay(iso) {
+    if (this.vegetarianDays === 'NONE' || !iso) return false;
+    const { day } = solarToLunar(iso);
+    if (day === 1 || day === 15) return true;
+    return this.vegetarianDays === 'FOUR' && (day === 14 || isLastLunarDay(iso));
   }
 
   hasCondition(code) {
@@ -97,6 +111,7 @@ export class Goal {
       eatingEnd: this.eatingEnd,
       excludedKeywords: this.excludedKeywords,
       dailyBudgetVnd: this.dailyBudgetVnd,
+      vegetarianDays: this.vegetarianDays,
       macroSplit: this.macroSplit(),
     };
   }
@@ -114,6 +129,7 @@ export class Goal {
       eatingEnd: row.eating_end,
       excludedKeywords: parseJSON(row.excluded_keywords, []),
       dailyBudgetVnd: row.daily_budget_vnd,
+      vegetarianDays: row.vegetarian_days ?? 'NONE',
     });
   }
 }

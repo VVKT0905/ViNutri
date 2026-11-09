@@ -30,11 +30,12 @@ export const ProfileRepository = {
 
   saveGoal(g) {
     q.run(
-      `INSERT INTO goals (user_id, goal_type, target_weight_kg, weekly_rate_kg, conditions, diet_type, eating_start, eating_end, excluded_keywords, daily_budget_vnd, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+      `INSERT INTO goals (user_id, goal_type, target_weight_kg, weekly_rate_kg, conditions, diet_type, eating_start, eating_end, excluded_keywords, daily_budget_vnd, vegetarian_days, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
        ON CONFLICT(user_id) DO UPDATE SET goal_type = excluded.goal_type, target_weight_kg = excluded.target_weight_kg, weekly_rate_kg = excluded.weekly_rate_kg,
          conditions = excluded.conditions, diet_type = excluded.diet_type, eating_start = excluded.eating_start, eating_end = excluded.eating_end,
-         excluded_keywords = excluded.excluded_keywords, daily_budget_vnd = excluded.daily_budget_vnd, updated_at = excluded.updated_at`,
+         excluded_keywords = excluded.excluded_keywords, daily_budget_vnd = excluded.daily_budget_vnd,
+         vegetarian_days = excluded.vegetarian_days, updated_at = excluded.updated_at`,
       g.userId,
       g.goalType,
       g.targetWeightKg,
@@ -45,6 +46,7 @@ export const ProfileRepository = {
       g.eatingEnd,
       JSON.stringify(g.excludedKeywords),
       g.dailyBudgetVnd,
+      g.vegetarianDays ?? 'NONE',
     );
   },
 

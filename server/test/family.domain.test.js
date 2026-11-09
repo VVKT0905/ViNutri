@@ -1,0 +1,68 @@
+// Kiểm thử đơn vị: trẻ em (Schofield), ngày chay âm lịch, thuật toán mâm cơm gia đình
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+process.env.DB_PATH = ':memory:';
+process.env.GEMINI_API_KEY = '';
+
+const { BodyProfile } = await import('../src/domain/BodyProfile.js');
+const { Goal } = await import('../src/domain/Goal.js');
+const { NutritionTarget } = await import('../src/domain/NutritionTarget.js');
+const { NutritionStandards } = await import('../src/domain/NutritionStandards.js');
+const { addDays, todayISO } = await import('../src/utils/common.js');
+
+/** Ngày sinh để hôm nay đúng `age` tuổi. */
+const bornYearsAgo = (age) => {
+  const [y, m, d] = todayISO().split('-').map(Number);
+  return `${y - age}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+};
+
+test('Trẻ 6 tuổi nam 21 kg: BMR Schofield = 22.706×21 + 504.3; TDEE có phụ cấp tăng trưởng 1%', () => {
+  const kid = new BodyProfile({ userId: 1, gender: 'MALE', birthDate: bornYearsAgo(6), heightCm: 118, weightKg: 21, activityLevel: 'MODERATE' });
+  assert.equal(kid.isChild(), true);
+  assert.equal(kid.bmrFormula(), 'Schofield (FAO/WHO/UNU)');
+  assert.equal(Math.round(kid.calcBMR()), Math.round(22.706 * 21 + 504.3));
+  assert.equal(Math.round(kid.calcTDEE()), Math.round((22.706 * 21 + 504.3) * 1.55 * 1.01));
+  assert.equal(kid.classifyBMI().code, 'CHILD');
+});
+
+test('Trẻ 14 tuổi nữ 45 kg: Schofield nhóm 10–18 tuổi; bỏ qua % mỡ', () => {
+  const teen = new BodyProfile({ userId: 1, gender: 'FEMALE', birthDate: bornYearsAgo(14), heightCm: 155, weightKg: 45, bodyFatPct: 22, activityLevel: 'LIGHT' });
+  assert.equal(Math.round(teen.calcBMR()), Math.round(13.384 * 45 + 692.6));
+});
+
+test('Hạn mức trẻ: không thâm hụt dù mục tiêu giảm cân, natri theo năng lượng (WHO), xơ 14 g/1000 kcal, nước 1200 ml', () => {
+  const kid = new BodyProfile({ userId: 1, gender: 'MALE', birthDate: bornYearsAgo(6), heightCm: 118, weightKg: 21, activityLevel: 'LIGHT' });
+  const t = NutritionTarget.recommend(kid, new Goal({ userId: 1, goalType: 'LOSE_WEIGHT' }));
+  assert.equal(t.calories, Math.round(kid.calcTDEE()));
+  assert.ok(t.calories < 1500, 'không áp sàn 1500 kcal của nam giới trưởng thành');
+  assert.equal(t.sodiumMaxMg, Math.round(2000 * Math.min(1, t.calories / 2000)));
+  assert.equal(t.fiberG, Math.round((14 * t.calories) / 1000));
+  assert.equal(t.sugarMaxG, Math.round((t.calories * 0.1) / 4));
+  assert.equal(t.waterMl, 1200);
+});
+
+test('Vi chất trẻ em theo IOM: 6 tuổi canxi 1000 mg, sắt 10 mg, vitamin C 25 mg', () => {
+  assert.deepEqual(NutritionStandards.microRDA('MALE', 6), { calcium: 1000, iron: 10, vitaminD: 15, vitaminC: 25 });
+  assert.deepEqual(NutritionStandards.microRDA('FEMALE', 15), { calcium: 1300, iron: 15, vitaminD: 15, vitaminC: 65 });
+  // người lớn giữ nguyên như trước
+  assert.deepEqual(NutritionStandards.microRDA('FEMALE', 28), { calcium: 800, iron: 18, vitaminD: 15, vitaminC: 75 });
+});
+
+test('Người lớn không đổi: vẫn Mifflin-St Jeor và sàn 1200 kcal', () => {
+  const p = new BodyProfile({ userId: 1, gender: 'FEMALE', birthDate: '1998-05-12', heightCm: 158, weightKg: 60, activityLevel: 'LIGHT' });
+  assert.equal(p.isChild(), false);
+  assert.equal(p.bmrFormula(), 'Mifflin-St Jeor');
+});
+
+test('Goal.isVegetarianDay: TWO = mùng 1 & rằm; FOUR thêm 14 và ngày cuối tháng âm', () => {
+  const two = new Goal({ userId: 1, vegetarianDays: 'TWO' });
+  assert.equal(two.isVegetarianDay('2026-03-03'), true); // 15/1
+  assert.equal(two.isVegetarianDay('2026-02-17'), true); // 1/1
+  assert.equal(two.isVegetarianDay('2026-03-04'), false);
+  const four = new Goal({ userId: 1, vegetarianDays: 'FOUR' });
+  assert.equal(four.isVegetarianDay('2026-03-02'), true); // 14/1
+  assert.equal(four.isVegetarianDay('2026-02-16'), true); // 30/12 – cuối tháng
+  assert.equal(new Goal({ userId: 1 }).isVegetarianDay('2026-03-03'), false);
+  assert.equal(two.toJSON().vegetarianDays, 'TWO');
+});

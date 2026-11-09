@@ -27,6 +27,12 @@ export class BodyProfile {
     return age;
   }
 
+  /** Trẻ em & vị thành niên (< 18 tuổi): dùng công thức và hạn mức riêng. */
+  isChild(onDate = todayISO()) {
+    const age = this.getAge(onDate);
+    return age != null && age < 18;
+  }
+
   /** BMI = cân nặng (kg) / chiều cao² (m). */
   calcBMI() {
     if (!(this.heightCm > 0 && this.weightKg > 0)) return null;
@@ -38,6 +44,8 @@ export class BodyProfile {
   classifyBMI() {
     const bmi = this.calcBMI();
     if (bmi == null) return null;
+    // Trẻ em phải đánh giá theo BMI-theo-tuổi (biểu đồ tăng trưởng WHO), không dùng ngưỡng người lớn
+    if (this.isChild()) return { code: 'CHILD', label: 'Trẻ em – đối chiếu biểu đồ tăng trưởng WHO' };
     if (bmi < 18.5) return { code: 'UNDERWEIGHT', label: 'Thiếu cân' };
     if (bmi < 23) return { code: 'NORMAL', label: 'Bình thường' };
     if (bmi < 25) return { code: 'OVERWEIGHT', label: 'Thừa cân' };
@@ -47,13 +55,14 @@ export class BodyProfile {
 
   /** Khoảng cân nặng lý tưởng ứng với BMI 18.5 – 22.9. */
   idealWeightRange() {
-    if (!(this.heightCm > 0)) return null;
+    if (!(this.heightCm > 0) || this.isChild()) return null;
     const h2 = (this.heightCm / 100) ** 2;
     return { min: round(18.5 * h2, 1), max: round(22.9 * h2, 1) };
   }
 
   /** Tên công thức BMR được áp dụng. */
   bmrFormula() {
+    if (this.isChild()) return 'Schofield (FAO/WHO/UNU)';
     return this.bodyFatPct > 0 ? 'Katch-McArdle' : 'Mifflin-St Jeor';
   }
 
@@ -64,6 +73,7 @@ export class BodyProfile {
    */
   calcBMR() {
     if (!this.isComplete()) return null;
+    if (this.isChild()) return this.#schofieldBMR();
     if (this.bodyFatPct > 0) {
       const leanMass = this.weightKg * (1 - this.bodyFatPct / 100);
       return 370 + 21.6 * leanMass;
@@ -72,14 +82,29 @@ export class BodyProfile {
     return this.gender === 'MALE' ? base + 5 : base - 161;
   }
 
+  /**
+   * Schofield (1985) theo cân nặng – FAO/WHO/UNU, Human energy requirements, Bảng 5.2:
+   *   nam  <3: 59.512W − 30.4 | 3–10: 22.706W + 504.3 | 10–18: 17.686W + 658.2
+   *   nữ   <3: 58.317W − 31.1 | 3–10: 20.315W + 485.9 | 10–18: 13.384W + 692.6
+   */
+  #schofieldBMR() {
+    const age = this.getAge();
+    const W = this.weightKg;
+    const male = this.gender === 'MALE';
+    if (age < 3) return male ? 59.512 * W - 30.4 : 58.317 * W - 31.1;
+    if (age < 10) return male ? 22.706 * W + 504.3 : 20.315 * W + 485.9;
+    return male ? 17.686 * W + 658.2 : 13.384 * W + 692.6;
+  }
+
   activityFactor() {
     return (ActivityLevel[this.activityLevel] || ActivityLevel.LIGHT).factor;
   }
 
-  /** TDEE = BMR × hệ số vận động. */
+  /** TDEE = BMR × hệ số vận động (trẻ em × 1.01: năng lượng cho tăng trưởng, FAO/WHO/UNU 2004). */
   calcTDEE() {
     const bmr = this.calcBMR();
-    return bmr == null ? null : bmr * this.activityFactor();
+    if (bmr == null) return null;
+    return bmr * this.activityFactor() * (this.isChild() ? 1.01 : 1);
   }
 
   summary() {
@@ -88,6 +113,7 @@ export class BodyProfile {
     const tdee = this.calcTDEE();
     return {
       age: this.getAge(),
+      isChild: this.isChild(),
       bmi: bmi == null ? null : round(bmi, 1),
       bmiCategory: this.classifyBMI(),
       idealWeight: this.idealWeightRange(),

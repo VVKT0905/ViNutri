@@ -13,6 +13,7 @@ export class NutritionTarget {
    */
   static recommend(profile, goal) {
     if (!profile.isComplete()) return null;
+    if (profile.isChild()) return NutritionTarget.#recommendChild(profile, goal);
     const tdee = profile.calcTDEE();
     const minKcal = profile.gender === 'MALE' ? 1500 : 1200;
     let calories = goal.goalType === 'MANAGE_CONDITION' && profile.calcBMI() >= 23 ? tdee - 300 : tdee + goal.calorieAdjustment(tdee);
@@ -45,6 +46,35 @@ export class NutritionTarget {
       sodiumMaxMg: dyslip || diabetic ? 1500 : 2000,
       satFatMaxG: round((calories * (dyslip ? 0.07 : 0.1)) / 9, 0),
       waterMl: Math.round((profile.weightKg * 35) / 50) * 50 + (['ACTIVE', 'VERY_ACTIVE'].includes(profile.activityLevel) ? 500 : 0),
+      isCustom: false,
+    });
+  }
+
+  /**
+   * Trẻ em (< 18 tuổi): năng lượng = TDEE (không thâm hụt – trẻ đang lớn, không áp sàn người lớn).
+   *  - Natri tối đa: 2000 mg × (nhu cầu năng lượng trẻ / 2000) với 2–15 tuổi (WHO 2012).
+   *  - Đường tự do < 10% năng lượng (WHO 2015). Xơ 14 g/1000 kcal (IOM).
+   *  - Nước uống (IOM, AI từ đồ uống): ≤3 tuổi 900 ml, 4–8 tuổi 1200 ml, 9–13 tuổi nam 1800 / nữ 1600 ml.
+   */
+  static #recommendChild(profile, goal) {
+    const age = profile.getAge();
+    const calories = Math.round(profile.calcTDEE());
+    const split = goal.macroSplit();
+    const dyslip = goal.hasCondition('DYSLIPIDEMIA');
+    const sodiumMaxMg = age <= 15 ? Math.round(2000 * Math.min(1, calories / 2000)) : goal.hasCondition('DIABETES') || dyslip ? 1500 : 2000;
+    const adultWater = Math.round((profile.weightKg * 35) / 50) * 50;
+    const waterMl = age <= 3 ? 900 : age <= 8 ? 1200 : age <= 13 ? (profile.gender === 'MALE' ? 1800 : 1600) : adultWater;
+    return new NutritionTarget({
+      userId: profile.userId,
+      calories,
+      proteinG: round((calories * split.protein) / 4, 0),
+      carbsG: round(Math.max((calories * split.carbs) / 4, 20), 0),
+      fatG: round((calories * split.fat) / 9, 0),
+      fiberG: Math.round((14 * calories) / 1000),
+      sugarMaxG: Math.round((calories * 0.1) / 4),
+      sodiumMaxMg,
+      satFatMaxG: round((calories * (dyslip ? 0.07 : 0.1)) / 9, 0),
+      waterMl,
       isCustom: false,
     });
   }

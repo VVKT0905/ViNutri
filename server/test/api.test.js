@@ -109,6 +109,17 @@ test('Hồ sơ: có BMI/BMR/TDEE và hạn mức', async () => {
   assert.ok(r.data.target.calories > 1000);
 });
 
+test('Hồ sơ: lưu lịch ăn chay âm lịch (vegetarianDays)', async () => {
+  const p = await call('GET', '/profile', { token: tokens.hung });
+  const goal = { ...p.data.goal, vegetarianDays: 'TWO' };
+  const r = await call('PUT', '/profile/goal', { token: tokens.hung, body: goal });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.goal.vegetarianDays, 'TWO');
+  const bad = await call('PUT', '/profile/goal', { token: tokens.hung, body: { ...goal, vegetarianDays: 'DAILY' } });
+  assert.equal(bad.status, 400);
+  await call('PUT', '/profile/goal', { token: tokens.hung, body: { ...goal, vegetarianDays: 'NONE' } });
+});
+
 test('Tìm kiếm thực phẩm không dấu', async () => {
   const r = await call('GET', '/foods?q=pho%20bo', { token: tokens.user });
   assert.equal(r.status, 200);

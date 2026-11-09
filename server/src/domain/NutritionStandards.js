@@ -6,6 +6,11 @@ export const NutritionStandards = {
   /** Nhu cầu vi chất khuyến nghị (RDA) theo giới tính và tuổi. */
   microRDA(gender = 'FEMALE', age = 30) {
     const male = gender === 'MALE';
+    // Trẻ em & vị thành niên: IOM Dietary Reference Intakes (RDA)
+    if (age <= 3) return { calcium: 700, iron: 7, vitaminD: 15, vitaminC: 15 };
+    if (age <= 8) return { calcium: 1000, iron: 10, vitaminD: 15, vitaminC: 25 };
+    if (age <= 13) return { calcium: 1300, iron: 8, vitaminD: 15, vitaminC: 45 };
+    if (age <= 17) return { calcium: 1300, iron: male ? 11 : 15, vitaminD: 15, vitaminC: male ? 75 : 65 };
     return {
       calcium: age >= 50 ? 1000 : 800, // mg
       iron: male ? 11 : age >= 50 ? 9 : 18, // mg
