@@ -2,11 +2,14 @@ import { MealPlanItem } from '../domain/MealPlan.js';
 import { NutrientProfile } from '../domain/NutrientProfile.js';
 import { addDays, clamp, normalizeText } from '../utils/common.js';
 
+export const MEAL_ORDER = ['BREAKFAST', 'LUNCH', 'SNACK', 'DINNER'];
+
 /**
  * THUẬT TOÁN GỢI Ý THỰC ĐƠN (luật + tham lam)
  * ------------------------------------------------------------
  * B1. Lọc ứng viên theo LUẬT: đúng bữa, hợp chế độ ăn (Keto/Vegan/Low-carb),
- *     không xung đột bệnh lý (tiểu đường/gút/mỡ máu), không nằm trong danh sách kiêng.
+ *     không xung đột bệnh lý (tiểu đường/gút/mỡ máu), không nằm trong danh sách kiêng,
+ *     và vào NGÀY CHAY theo âm lịch (mùng 1, rằm...) thì chỉ món chay.
  * B2. Chia năng lượng ngày theo tỷ lệ bữa (sáng 25%, trưa 35%, phụ 10%, tối 30%; IF: trưa 40/phụ 15/tối 45).
  * B3. Với từng bữa (theo thứ tự), thử các "khuôn bữa" (vd: [cơm + món mặn + rau/canh] hoặc [món một tô + rau]);
  *     mỗi khuôn chọn THAM LAM từng thành phần có điểm phạt nhỏ nhất.
@@ -27,17 +30,30 @@ export class MealPlanner {
     this.goal = goal;
     this.target = target;
     this.random = random;
-    this.pools = this.#buildPools(recipes, basics);
+    this.recipes = recipes;
+    this.basics = basics;
+    this.pools = this.#buildPools(false);
+    this.chayPools = null; // dựng khi cần (người dùng có lịch ăn chay)
   }
 
   // ---------- B1: lọc ứng viên ----------
-  isAllowed(food) {
+  isAllowed(food, date = null) {
     const diet = this.goal.dietType === 'INTERMITTENT_FASTING' ? 'NORMAL' : this.goal.dietType;
-    return food.fitsDiet(diet) && food.conflictsWith(this.goal.conditions).length === 0 && !this.goal.excludes(food);
+    if (!food.fitsDiet(diet) || food.conflictsWith(this.goal.conditions).length > 0 || this.goal.excludes(food)) return false;
+    return !date || !this.goal.isVegetarianDay(date) || food.isChay();
   }
 
-  #buildPools(recipes, basics) {
-    const ok = (f) => this.isAllowed(f);
+  /** Bộ ứng viên dùng cho một ngày (ngày chay => chỉ món chay). */
+  poolsFor(date = null) {
+    if (!date || !this.goal.isVegetarianDay(date)) return this.pools;
+    if (!this.chayPools) this.chayPools = this.#buildPools(true);
+    return this.chayPools;
+  }
+
+  #buildPools(chay) {
+    const ok = (f) => this.isAllowed(f) && (!chay || f.isChay());
+    const recipes = this.recipes;
+    const basics = this.basics;
     const byRole = (role, meal) => recipes.filter((r) => r.role === role && (!meal || r.mealTypes.includes(meal)) && ok(r));
     const has = (f, words) => words.some((w) => normalizeText(f.name).includes(w));
     const diabetic = this.goal.hasCondition('DIABETES');
@@ -46,7 +62,7 @@ export class MealPlanner {
     const dairy = basics.filter((f) => has(f, ['sua chua', 'sua tuoi khong duong', 'sua dau nanh']) && ok(f));
     const nuts = basics.filter((f) => has(f, ['hat dieu', 'hanh nhan', 'dau phong']) && ok(f));
     const pools = { staples, fruits, dairy, nuts };
-    for (const meal of ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK']) {
+    for (const meal of MEAL_ORDER) {
       pools[meal] = {
         ONE_DISH: byRole('ONE_DISH', meal),
         PROTEIN: byRole('PROTEIN', meal === 'BREAKFAST' ? null : meal),
@@ -59,9 +75,9 @@ export class MealPlanner {
   }
 
   /** Các khuôn bữa: mỗi slot = [nhóm ứng viên, hệ số co giãn min, max]. */
-  templatesFor(meal) {
-    const p = this.pools[meal];
-    const P = this.pools;
+  templatesFor(meal, date = null) {
+    const P = this.poolsFor(date);
+    const p = P[meal];
     const lowCarb = ['KETO', 'LOW_CARB'].includes(this.goal.dietType);
     if (meal === 'SNACK') {
       return [[[P.fruits, 0.5, 1.5]], [[p.SNACK, 0.75, 1.25]], [[P.dairy, 0.5, 1.5]], [[P.nuts, 0.5, 1.2]]];
@@ -81,71 +97,105 @@ export class MealPlanner {
     return [withRice, [[p.ONE_DISH, 0.6, 1.4], [p.VEG, 0.8, 1.2]], [[p.ONE_DISH, 0.6, 1.4], [P.fruits, 0.5, 1.2]]];
   }
 
+  /** Các bữa trong ngày theo thứ tự ăn (bỏ bữa có tỷ lệ 0, vd bữa sáng khi nhịn ăn gián đoạn). */
+  meals() {
+    const dist = this.goal.mealDistribution();
+    return MEAL_ORDER.filter((m) => dist[m] > 0);
+  }
+
+  /** Phần còn lại của ngày lúc bắt đầu (năng lượng, macro, ngân sách). */
+  dayBudget(budgetVnd = 0) {
+    return { kcal: this.target.calories, protein: this.target.proteinG, carbs: this.target.carbsG, fat: this.target.fatG, price: budgetVnd };
+  }
+
+  /** B6: mục tiêu cho bữa `meal` = phần còn lại × (tỷ lệ bữa / tổng tỷ lệ các bữa chưa ăn). */
+  mealTarget(meal, remaining, shareLeft) {
+    const share = this.goal.mealDistribution()[meal] / Math.max(shareLeft, 1e-9);
+    return {
+      kcal: Math.max(80, remaining.kcal * share),
+      protein: Math.max(0, remaining.protein * share),
+      carbs: Math.max(0, remaining.carbs * share),
+      fat: Math.max(0, remaining.fat * share),
+      price: Math.max(0, remaining.price * share),
+    };
+  }
+
+  /** Trừ các món vừa chọn khỏi phần còn lại của ngày. */
+  static consume(remaining, items) {
+    const r = { ...remaining };
+    for (const it of items) {
+      const n = it.food.nutrientsFor(it.grams);
+      r.kcal -= n.kcal;
+      r.protein -= n.protein;
+      r.carbs -= n.carbs;
+      r.fat -= n.fat;
+      r.price -= it.food.priceFor(it.grams);
+    }
+    return r;
+  }
+
   // ---------- Sinh thực đơn nhiều ngày ----------
   generate({ startDate, days, budgetVnd }) {
     const dist = this.goal.mealDistribution();
-    const meals = ['BREAKFAST', 'LUNCH', 'SNACK', 'DINNER'].filter((m) => dist[m] > 0);
-    const history = []; // [{date, foodIds:Set}]
-    const counts = new Map();
+    const meals = this.meals();
+    const usage = { usedToday: new Set(), history: [], counts: new Map() };
     const items = [];
 
     for (let d = 0; d < days; d++) {
       const date = addDays(startDate, d);
-      const usedToday = new Set();
-      let remaining = { kcal: this.target.calories, protein: this.target.proteinG, carbs: this.target.carbsG, fat: this.target.fatG, price: budgetVnd };
+      usage.usedToday = new Set();
+      let remaining = this.dayBudget(budgetVnd);
       let shareLeft = meals.reduce((s, m) => s + dist[m], 0);
 
       for (const meal of meals) {
-        const share = dist[meal] / shareLeft; // B6: bữa sau nhận phần còn lại theo tỷ lệ
-        const mealTarget = {
-          kcal: Math.max(80, remaining.kcal * share),
-          protein: Math.max(0, remaining.protein * share),
-          carbs: Math.max(0, remaining.carbs * share),
-          fat: Math.max(0, remaining.fat * share),
-          price: Math.max(0, remaining.price * share),
-        };
-        const chosen = this.planMeal(meal, mealTarget, { usedToday, history, counts });
+        const chosen = this.planMeal(meal, this.mealTarget(meal, remaining, shareLeft), usage, date);
         for (const c of chosen) {
-          const item = new MealPlanItem({ planDate: date, mealType: meal, food: c.food, grams: c.grams });
-          items.push(item);
-          usedToday.add(c.food.id);
-          counts.set(c.food.id, (counts.get(c.food.id) || 0) + 1);
-          const n = item.nutrients();
-          remaining = { kcal: remaining.kcal - n.kcal, protein: remaining.protein - n.protein, carbs: remaining.carbs - n.carbs, fat: remaining.fat - n.fat, price: remaining.price - item.price() };
+          items.push(new MealPlanItem({ planDate: date, mealType: meal, food: c.food, grams: c.grams }));
+          this.recordUse(usage, c.food);
         }
+        remaining = MealPlanner.consume(remaining, chosen);
         shareLeft -= dist[meal];
       }
-      history.push({ date, foodIds: usedToday });
+      usage.history.push({ date, foodIds: usage.usedToday });
     }
     return items;
   }
 
+  recordUse(usage, food) {
+    usage.usedToday.add(food.id);
+    usage.counts.set(food.id, (usage.counts.get(food.id) || 0) + 1);
+  }
+
   /** B3–B5: chọn khuôn bữa có điểm phạt thấp nhất. */
-  planMeal(meal, target, usage) {
+  planMeal(meal, target, usage, date = null) {
     let best = null;
-    for (const template of this.templatesFor(meal)) {
+    for (const template of this.templatesFor(meal, date)) {
       if (template.some(([pool]) => !pool || pool.length === 0)) continue;
       const combo = [];
       for (const [pool, minF, maxF] of template) {
         let bestPick = null;
         for (const food of pool) {
           if (combo.some((c) => c.food.id === food.id)) continue;
-          const trial = this.#fitPortions([...combo, { food, minF, maxF }], target);
+          const trial = this.fitPortions([...combo, { food, minF, maxF }], target);
           const s = this.score(trial, target, usage);
           if (!bestPick || s < bestPick.score) bestPick = { food, minF, maxF, score: s };
         }
         if (bestPick) combo.push({ food: bestPick.food, minF: bestPick.minF, maxF: bestPick.maxF });
       }
       if (!combo.length) continue;
-      const fitted = this.#fitPortions(combo, target);
+      const fitted = this.fitPortions(combo, target);
       const s = this.score(fitted, target, usage);
       if (!best || s < best.score) best = { combo: fitted, score: s };
     }
     return best ? best.combo : [];
   }
 
-  /** B4: co giãn khẩu phần trong [min, max] × khẩu phần chuẩn để tổng kcal sát mục tiêu. */
-  #fitPortions(combo, target) {
+  /**
+   * B4: co giãn khẩu phần trong [min, max] × khẩu phần chuẩn để tổng kcal sát mục tiêu.
+   * @param {Array<{food, minF:number, maxF:number}>} combo
+   * @returns {Array<{food, grams:number, minF:number, maxF:number}>}
+   */
+  fitPortions(combo, target) {
     const base = combo.map((c) => ({ ...c, factor: 1 }));
     const kcalAt = (arr) => arr.reduce((s, c) => s + c.food.nutrientsFor(c.food.servingG * c.factor).kcal, 0);
     for (let iter = 0; iter < 3; iter++) {

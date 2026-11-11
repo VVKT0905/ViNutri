@@ -120,6 +120,27 @@ test('Hồ sơ: lưu lịch ăn chay âm lịch (vegetarianDays)', async () => {
   await call('PUT', '/profile/goal', { token: tokens.hung, body: { ...goal, vegetarianDays: 'NONE' } });
 });
 
+test('Ngày chay (rằm): gợi ý chỉ món chay; ghi món mặn => cảnh báo nhắc nhẹ', async () => {
+  const p = await call('GET', '/profile', { token: tokens.hung });
+  await call('PUT', '/profile/goal', { token: tokens.hung, body: { ...p.data.goal, vegetarianDays: 'TWO' } });
+  const ram = '2026-03-03'; // 15/1 âm lịch
+  const sugg = await call('GET', `/suggestions/next-meal?date=${ram}`, { token: tokens.hung });
+  assert.equal(sugg.status, 200);
+  assert.ok(sugg.data.items.length > 0);
+  assert.ok(sugg.data.items.every((i) => i.food.isChay), sugg.data.items.map((i) => i.food.name).join(', '));
+  const ga = (await call('GET', '/foods?q=ga%20luoc', { token: tokens.hung })).data.items[0];
+  const add = await call('POST', '/diary', { token: tokens.hung, body: { date: ram, mealType: 'LUNCH', foodId: ga.id, quantity: 1, unit: 'SERVING' } });
+  assert.equal(add.status, 201);
+  const alerts = await call('GET', `/alerts?date=${ram}`, { token: tokens.hung });
+  const veg = alerts.data.items.find((a) => a.alertDate === ram && a.nutrient === 'vegetarian_day');
+  assert.ok(veg, 'có cảnh báo ngày chay');
+  assert.equal(veg.severity, 'INFO');
+  await call('DELETE', `/diary/${add.data.id}`, { token: tokens.hung });
+  const after = await call('GET', `/alerts?date=${ram}`, { token: tokens.hung });
+  assert.ok(!after.data.items.some((a) => a.alertDate === ram && a.nutrient === 'vegetarian_day'), 'xóa món thì gỡ cảnh báo');
+  await call('PUT', '/profile/goal', { token: tokens.hung, body: { ...p.data.goal, vegetarianDays: 'NONE' } });
+});
+
 test('Tìm kiếm thực phẩm không dấu', async () => {
   const r = await call('GET', '/foods?q=pho%20bo', { token: tokens.user });
   assert.equal(r.status, 200);

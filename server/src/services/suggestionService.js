@@ -52,8 +52,13 @@ export const SuggestionService = {
     const fruitsDairy = FoodRepository.listByCategory(['Trái cây', 'Trứng & sữa', 'Đậu & hạt']).filter(
       (f) => (f.category === 'Trái cây' && f.code !== 'sau_rieng') || readyWords.some((w) => normalizeText(f.name).includes(w)),
     );
+    const chayDay = goal.isVegetarianDay(day.date);
     const pool = [...recipes, ...(meal === 'SNACK' || mealKcal < 350 ? fruitsDairy : [])].filter(
-      (f) => f.fitsDiet(goal.dietType === 'INTERMITTENT_FASTING' ? 'NORMAL' : goal.dietType) && !f.conflictsWith(goal.conditions).length && !goal.excludes(f),
+      (f) =>
+        f.fitsDiet(goal.dietType === 'INTERMITTENT_FASTING' ? 'NORMAL' : goal.dietType) &&
+        !f.conflictsWith(goal.conditions).length &&
+        !goal.excludes(f) &&
+        (!chayDay || f.isChay()),
     );
     const eatenIds = new Set(day.entries.map((e) => e.food.id));
 
@@ -87,7 +92,7 @@ export const SuggestionService = {
       meal,
       mealKcal: Math.round(mealKcal),
       status,
-      reason: status.length ? `Hôm nay bạn đang ${status.join(', ')}.` : 'Các chỉ số đang cân đối, tiếp tục duy trì nhé!',
+      reason: (status.length ? `Hôm nay bạn đang ${status.join(', ')}.` : 'Các chỉ số đang cân đối, tiếp tục duy trì nhé!') + (chayDay ? ' Hôm nay là ngày chay theo lịch âm của bạn – chỉ gợi ý món chay.' : ''),
       items: scored.slice(0, 6).map(({ score, ...rest }) => ({ ...rest, grams: Math.round(rest.grams) })),
     };
   },

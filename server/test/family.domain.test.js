@@ -66,3 +66,39 @@ test('Goal.isVegetarianDay: TWO = mùng 1 & rằm; FOUR thêm 14 và ngày cuố
   assert.equal(new Goal({ userId: 1 }).isVegetarianDay('2026-03-03'), false);
   assert.equal(two.toJSON().vegetarianDays, 'TWO');
 });
+
+// ---------- Thuật toán thực đơn (cần CSDL thực phẩm) ----------
+process.env.SEED_DEMO = 'false';
+const { getDb } = await import('../src/db/database.js');
+const { seedIfEmpty } = await import('../src/db/seed.js');
+const { FoodRepository } = await import('../src/repositories/foodRepository.js');
+const { MealPlanner } = await import('../src/services/mealPlanner.js');
+const { seededRandom } = await import('../src/utils/common.js');
+getDb();
+await seedIfEmpty();
+
+const BASICS = ['Ngũ cốc & tinh bột', 'Trái cây', 'Trứng & sữa', 'Đậu & hạt'];
+function plannerFor({ gender = 'MALE', age = 40, weightKg = 65, heightCm = 168, activityLevel = 'LIGHT', goal = {} }, seed = 7) {
+  const g = new Goal({ userId: 0, ...goal });
+  const body = new BodyProfile({ userId: 0, gender, birthDate: bornYearsAgo(age), heightCm, weightKg, activityLevel });
+  return new MealPlanner({ recipes: FoodRepository.plannableRecipes(0), basics: FoodRepository.listByCategory(BASICS), goal: g, target: NutritionTarget.recommend(body, g), random: seededRandom(seed) });
+}
+
+test('MealPlanner: ngày rằm (lịch TWO) chỉ chọn món chay; ngày thường thì không bắt buộc', () => {
+  const p = plannerFor({ goal: { vegetarianDays: 'TWO' } });
+  const ram = p.generate({ startDate: '2026-03-03', days: 1, budgetVnd: 150000 });
+  assert.ok(ram.length > 0);
+  assert.ok(ram.every((i) => i.food.isChay()), ram.filter((i) => !i.food.isChay()).map((i) => i.food.name).join(', '));
+  const normal = p.generate({ startDate: '2026-03-04', days: 1, budgetVnd: 150000 });
+  assert.ok(normal.some((i) => !i.food.vegetarian));
+});
+
+test('Food.isChay: món chay có trứng (Bánh mì ốp la) không tính là ăn chay; đậu hũ sốt cà chua thì có', () => {
+  const recipes = FoodRepository.plannableRecipes(0);
+  const opla = recipes.find((r) => r.name === 'Bánh mì ốp la');
+  const dauhu = recipes.find((r) => r.name === 'Đậu hũ sốt cà chua (chay)');
+  assert.equal(opla.vegetarian, true);
+  assert.equal(opla.isChay(), false);
+  assert.equal(dauhu.isChay(), true);
+  assert.equal(FoodRepository.findByCode('com_trang').isChay(), true);
+});

@@ -4,6 +4,7 @@ import { NutritionStandards } from '../domain/NutritionStandards.js';
 import { AlertRepository, DiaryRepository } from '../repositories/trackingRepository.js';
 import { ProfileService } from './profileService.js';
 import { addDays, round, todayISO } from '../utils/common.js';
+import { formatLunar, solarToLunar } from '../domain/LunarCalendar.js';
 
 export const AlertService = {
   /**
@@ -59,6 +60,23 @@ export const AlertService = {
             nutrient: 'sugar_food',
             severity: 'WARNING',
             message: `Món nhiều đường không phù hợp người tiểu đường: ${[...new Set(highSugar)].slice(0, 4).join(', ')}.`,
+          }),
+        );
+      }
+    }
+
+    if (goal.isVegetarianDay(date)) {
+      const meat = [...new Set(entries.filter((e) => !e.food.isChay()).map((e) => e.food.name))];
+      if (meat.length) {
+        const l = solarToLunar(date);
+        conditionAlerts.push(
+          new NutritionAlert({
+            userId,
+            alertDate: date,
+            type: 'CONDITION',
+            nutrient: 'vegetarian_day',
+            severity: 'INFO',
+            message: `Hôm nay là ngày ${formatLunar(l)} âm lịch – ngày ăn chay bạn đã đăng ký, nhưng nhật ký có món mặn: ${meat.slice(0, 3).join(', ')}.`,
           }),
         );
       }

@@ -1,5 +1,5 @@
 import { NutrientProfile } from './NutrientProfile.js';
-import { badRequest, parseJSON, round } from '../utils/common.js';
+import { badRequest, normalizeText, parseJSON, round } from '../utils/common.js';
 
 /** Thực phẩm: nguyên liệu, món ăn hoặc sản phẩm đóng gói. Giá trị dinh dưỡng tính trên 100 g/ml. */
 export class Food {
@@ -74,6 +74,16 @@ export class Food {
     }
   }
 
+  /**
+   * Ăn chay theo kiểu Phật giáo Việt Nam (ngày rằm, mùng 1): không thịt cá và không trứng; sữa được chấp nhận.
+   * Cờ `vegetarian` trong CSDL là "chay có trứng sữa" nên cần loại thêm trứng.
+   */
+  isChay() {
+    if (this.vegan) return true;
+    if (!this.vegetarian) return false;
+    return !/\btrung\b/.test(normalizeText(`${this.name} ${this.aliases || ''}`));
+  }
+
   /** Các lý do thực phẩm không phù hợp với bệnh lý (rỗng = phù hợp). */
   conflictsWith(conditions = []) {
     const n = this.nutrients;
@@ -99,6 +109,7 @@ export class Food {
       purine: this.purine,
       vegan: this.vegan,
       vegetarian: this.vegetarian,
+      isChay: this.isChay(),
       priceVnd: Math.round(this.priceVnd),
       barcode: this.barcode,
       imageUrl: this.imageUrl,
@@ -193,6 +204,10 @@ export class Recipe extends Food {
       .filter((i) => i.grams >= 20)
       .reduce((max, i) => (order[i.food.purine] > order[max] ? i.food.purine : max), 'LOW');
     return this;
+  }
+
+  isChay() {
+    return this.ingredients.length ? this.ingredients.every((i) => i.food.isChay()) : super.isChay();
   }
 
   perServingNutrients() {
