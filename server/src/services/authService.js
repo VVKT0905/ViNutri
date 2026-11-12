@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
-import { User } from '../domain/User.js';
+import { Dependent, User } from '../domain/User.js';
 import { UserRepository } from '../repositories/userRepository.js';
 import { badRequest, check, conflict, forbidden, unauthorized } from '../utils/common.js';
 
@@ -37,7 +37,8 @@ export const AuthService = {
 
   login({ email, password }) {
     const user = UserRepository.findByEmail(String(email || '').trim().toLowerCase());
-    if (!user || !user.verifyPassword(String(password || ''))) throw unauthorized('Email hoặc mật khẩu không đúng');
+    // Thành viên phụ thuộc không có quyền đăng nhập (trả lỗi giống sai mật khẩu để không lộ thông tin)
+    if (!user || user instanceof Dependent || !user.verifyPassword(String(password || ''))) throw unauthorized('Email hoặc mật khẩu không đúng');
     if (!user.isActive()) throw forbidden('Tài khoản đã bị khóa. Liên hệ quản trị viên.');
     return { token: this.issueToken(user), user };
   },

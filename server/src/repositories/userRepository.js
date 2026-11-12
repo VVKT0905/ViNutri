@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { q, transaction } from '../db/database.js';
 import { User } from '../domain/User.js';
 
@@ -62,10 +63,29 @@ export const UserRepository = {
     );
   },
 
+  /** Tạo thành viên phụ thuộc: email giả trong miền dành riêng .invalid (RFC 2606), không có mật khẩu. */
+  createDependent({ ownerId, fullName }) {
+    return transaction(() => {
+      const email = `dependent-${ownerId}-${randomUUID().slice(0, 8)}@vinutri.invalid`;
+      const { lastInsertRowid } = q.run("INSERT INTO users (email, password_hash, full_name, role, managed_by) VALUES (?, '', ?, 'USER', ?)", email, fullName, ownerId);
+      const id = Number(lastInsertRowid);
+      q.run('INSERT INTO user_settings (user_id, water_reminder_enabled) VALUES (?, 0)', id);
+      return this.findById(id);
+    });
+  },
+
+  updateName(id, fullName) {
+    q.run('UPDATE users SET full_name = ? WHERE id = ?', fullName, id);
+  },
+
+  delete(id) {
+    q.run('DELETE FROM users WHERE id = ?', id);
+  },
+
   list({ role = null, q: keyword = '', limit = 100 } = {}) {
     const like = `%${keyword.toLowerCase()}%`;
     const rows = q.all(
-      `SELECT * FROM users WHERE (? IS NULL OR role = ?) AND (lower(full_name) LIKE ? OR email LIKE ?) ORDER BY created_at DESC, id DESC LIMIT ?`,
+      `SELECT * FROM users WHERE managed_by IS NULL AND (? IS NULL OR role = ?) AND (lower(full_name) LIKE ? OR email LIKE ?) ORDER BY created_at DESC, id DESC LIMIT ?`,
       role,
       role,
       like,
@@ -87,7 +107,8 @@ export const UserRepository = {
 
   stats() {
     return {
-      users: q.get("SELECT COUNT(*) AS n FROM users WHERE role = 'USER'").n,
+      users: q.get("SELECT COUNT(*) AS n FROM users WHERE role = 'USER' AND managed_by IS NULL").n,
+      dependents: q.get('SELECT COUNT(*) AS n FROM users WHERE managed_by IS NOT NULL').n,
       experts: q.get("SELECT COUNT(*) AS n FROM users WHERE role = 'EXPERT'").n,
       pendingExperts: q.get("SELECT COUNT(*) AS n FROM expert_profiles WHERE verification_status = 'PENDING'").n,
       lockedUsers: q.get("SELECT COUNT(*) AS n FROM users WHERE status = 'LOCKED'").n,

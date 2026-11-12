@@ -4,6 +4,7 @@ import express from 'express';
 import { config } from './config.js';
 import userRoutes from './routes/userRoutes.js';
 import consultationRoutes from './routes/consultationRoutes.js';
+import householdRoutes from './routes/householdRoutes.js';
 import { errorHandler } from './middleware/auth.js';
 
 export function createApp() {
@@ -18,6 +19,7 @@ export function createApp() {
   });
 
   app.get('/api/health', (_req, res) => res.json({ ok: true, name: 'ViNutri', time: new Date().toISOString() }));
+  app.use('/api', householdRoutes);
   app.use('/api', userRoutes);
   app.use('/api', consultationRoutes);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'API không tồn tại', code: 'NOT_FOUND' }));

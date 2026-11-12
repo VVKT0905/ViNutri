@@ -55,6 +55,7 @@ export class User {
       createdAt: row.created_at,
       passwordHash: row.password_hash,
     };
+    if (row.managed_by) return new Dependent({ ...data, managedBy: row.managed_by });
     if (row.role === Role.EXPERT) return new Expert(data, expertRow || {});
     if (row.role === Role.ADMIN) return new Admin(data);
     return new Member(data);
@@ -69,6 +70,29 @@ export class Member extends User {
 
   canTrackNutrition() {
     return this.isActive();
+  }
+}
+
+/**
+ * Thành viên gia đình phụ thuộc (ông bà, trẻ nhỏ...): có hồ sơ dinh dưỡng đầy đủ nhưng KHÔNG đăng nhập.
+ * Người quản lý (managedBy) xem/ghi thay qua cơ chế ủy quyền (header X-Acting-As).
+ */
+export class Dependent extends Member {
+  constructor({ managedBy, ...data }) {
+    super(data);
+    this.managedBy = managedBy;
+  }
+
+  verifyPassword() {
+    return false;
+  }
+
+  isManagedBy(user) {
+    return !!user && this.managedBy === user.id;
+  }
+
+  toJSON() {
+    return { ...super.toJSON(), email: null, managedBy: this.managedBy, isDependent: true };
   }
 }
 

@@ -25,16 +25,26 @@ export function closeDb() {
   db = null;
 }
 
-/** Chạy fn trong một giao dịch; lỗi => rollback. */
+let txDepth = 0;
+
+/**
+ * Chạy fn trong một giao dịch; lỗi => rollback.
+ * Gọi lồng nhau được: giao dịch ngoài dùng BEGIN/COMMIT, giao dịch trong dùng SAVEPOINT
+ * nên lỗi ở trong chỉ hoàn tác phần của nó (hoặc cả giao dịch nếu lỗi được ném tiếp ra ngoài).
+ */
 export function transaction(fn) {
   const d = getDb();
-  d.exec('BEGIN');
+  const sp = `sp_${txDepth}`;
+  d.exec(txDepth === 0 ? 'BEGIN' : `SAVEPOINT ${sp}`);
+  txDepth++;
   try {
     const result = fn(d);
-    d.exec('COMMIT');
+    txDepth--;
+    d.exec(txDepth === 0 ? 'COMMIT' : `RELEASE ${sp}`);
     return result;
   } catch (err) {
-    d.exec('ROLLBACK');
+    txDepth--;
+    d.exec(txDepth === 0 ? 'ROLLBACK' : `ROLLBACK TO ${sp}; RELEASE ${sp}`);
     throw err;
   }
 }
