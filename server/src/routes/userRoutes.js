@@ -2,6 +2,10 @@ import { Router } from 'express';
 import multer from 'multer';
 import { config } from '../config.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+import { actAs } from '../middleware/actAs.js';
+import { Dependent } from '../domain/User.js';
+import { formatLunar, solarToLunar } from '../domain/LunarCalendar.js';
+import { todayISO } from '../utils/common.js';
 import { AuthService } from '../services/authService.js';
 import { ProfileService } from '../services/profileService.js';
 import { FoodService } from '../services/foodService.js';
@@ -32,6 +36,11 @@ r.get('/meta', (_req, res) => {
     nutrients: NUTRIENT_META,
     categories: FoodService.CATEGORIES,
     aiAvailable: AdviceService.isAiAvailable(),
+    today: (() => {
+      const iso = todayISO();
+      const lunar = solarToLunar(iso);
+      return { iso, lunar: { ...lunar, label: formatLunar(lunar) } };
+    })(),
   });
 });
 r.post('/auth/register', (req, res) => res.status(201).json(AuthService.register(req.body || {})));
@@ -39,6 +48,7 @@ r.post('/auth/login', (req, res) => res.json(AuthService.login(req.body || {})))
 
 // ========== Cần đăng nhập ==========
 r.use(requireAuth);
+r.use(actAs);
 r.get('/auth/me', (req, res) => res.json({ user: req.user }));
 r.post('/auth/change-password', (req, res) => {
   AuthService.changePassword(req.user, req.body || {});
@@ -47,7 +57,7 @@ r.post('/auth/change-password', (req, res) => {
 
 // ----- Nhóm 1: Hồ sơ, chỉ số, mục tiêu, hạn mức -----
 r.get('/profile', onlyUser, (req, res) => res.json(ProfileService.getProfile(req.user.id)));
-r.put('/profile/body', onlyUser, (req, res) => res.json(ProfileService.updateBody(req.user.id, req.body || {})));
+r.put('/profile/body', onlyUser, (req, res) => res.json(ProfileService.updateBody(req.user.id, req.body || {}, { minAge: req.user instanceof Dependent ? 2 : 10 })));
 r.put('/profile/goal', onlyUser, (req, res) => res.json(ProfileService.updateGoal(req.user.id, req.body || {})));
 r.put('/profile/targets', onlyUser, (req, res) => res.json(ProfileService.setCustomTargets(req.user.id, req.body || {})));
 r.post('/profile/targets/reset', onlyUser, (req, res) => res.json(ProfileService.resetTargets(req.user.id)));

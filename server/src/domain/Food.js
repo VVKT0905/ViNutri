@@ -46,7 +46,9 @@ export class Food {
   }
 
   isVisibleTo(user) {
-    return this.isPublic || this.ownerId === user?.id || user?.role === 'ADMIN';
+    if (this.isPublic || this.ownerId === user?.id || user?.role === 'ADMIN') return true;
+    // thành viên phụ thuộc thấy món riêng của người quản lý gia đình
+    return !!user?.managedBy && this.ownerId === user.managedBy;
   }
 
   canBeEditedBy(user) {

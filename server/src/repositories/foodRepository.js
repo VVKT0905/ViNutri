@@ -148,7 +148,13 @@ export const FoodRepository = {
 
   /** Tất cả công thức (kèm nguyên liệu) mà người dùng được dùng – nguồn cho thuật toán thực đơn. */
   plannableRecipes(userId) {
-    const rows = q.all(`SELECT f.* FROM foods f JOIN recipes r ON r.food_id = f.id WHERE f.is_public = 1 OR f.owner_id = ?`, userId);
+    // món công khai + món riêng của người dùng + (nếu là thành viên phụ thuộc) món riêng của người quản lý
+    const rows = q.all(
+      `SELECT f.* FROM foods f JOIN recipes r ON r.food_id = f.id
+       WHERE f.is_public = 1 OR f.owner_id = ? OR f.owner_id = (SELECT managed_by FROM users WHERE id = ?)`,
+      userId,
+      userId,
+    );
     return rows.map(loadRecipe);
   },
 

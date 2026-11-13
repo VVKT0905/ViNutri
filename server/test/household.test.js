@@ -114,3 +114,65 @@ test('Gia đình: trang quản trị không liệt kê thành viên phụ thuộ
   const list = r.data.items ?? r.data;
   assert.ok(!list.some((u) => u.id === ids.kid));
 });
+
+test('actAs: chủ nhà xem & ghi nhật ký của con; nhật ký chủ nhà không đổi', async () => {
+  const date = '2026-03-10';
+  const pho = (await call('GET', '/foods?q=pho%20bo', { token: tokens.me })).data.items[0];
+  const add = await call('POST', '/diary', { token: tokens.me, actAs: ids.kid, body: { date, mealType: 'BREAKFAST', foodId: pho.id, quantity: 0.5, unit: 'SERVING' } });
+  assert.equal(add.status, 201);
+  const kidDay = await call('GET', `/diary?date=${date}`, { token: tokens.me, actAs: ids.kid });
+  assert.equal(kidDay.status, 200);
+  assert.ok(kidDay.data.totals.kcal > 0);
+  assert.ok(kidDay.data.target.calories < 1900, 'hạn mức của con, không phải của mẹ');
+  const myDay = await call('GET', `/diary?date=${date}`, { token: tokens.me });
+  assert.equal(myDay.data.totals.kcal, 0);
+  // hồ sơ của con sửa được qua ủy quyền, chấp nhận tuổi < 10
+  const prof = await call('GET', '/profile', { token: tokens.me, actAs: ids.kid });
+  const upd = await call('PUT', '/profile/body', { token: tokens.me, actAs: ids.kid, body: { ...prof.data.body, weightKg: 21.5 } });
+  assert.equal(upd.status, 200);
+});
+
+test('actAs: người khác dùng id con => 403; ủy quyền sang tài khoản thường => 403', async () => {
+  const r = await call('GET', '/diary?date=2026-03-10', { token: tokens.hung, actAs: ids.kid });
+  assert.equal(r.status, 403);
+  const hungId = q.get("SELECT id FROM users WHERE email = 'hung@vinutri.vn'").id;
+  const r2 = await call('GET', '/profile', { token: tokens.me, actAs: hungId });
+  assert.equal(r2.status, 403);
+  const r3 = await call('GET', '/profile', { token: tokens.me, actAs: 'abc' });
+  assert.equal(r3.status, 400);
+});
+
+test('actAs: bỏ qua header ở /foods và /auth (luôn là tài khoản thật)', async () => {
+  const foods = await call('GET', '/foods?q=com', { token: tokens.me, actAs: ids.kid });
+  assert.equal(foods.status, 200);
+  const me = await call('GET', '/auth/me', { token: tokens.me, actAs: ids.kid });
+  assert.equal(me.data.user.email, 'me@giadinh.vn');
+});
+
+test('/meta: hôm nay kèm ngày âm lịch', async () => {
+  const r = await call('GET', '/meta');
+  assert.match(r.data.today.iso, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(r.data.today.lunar.day >= 1 && r.data.today.lunar.day <= 30);
+  assert.ok(typeof r.data.today.lunar.label === 'string');
+});
+
+test('Gia đình: xóa thành viên xóa luôn nhật ký của họ', async () => {
+  const tmp = await call('POST', '/household/members', { token: tokens.me, body: { ...KID, fullName: 'Bé Tạm', relation: 'Cháu' } });
+  const pho = (await call('GET', '/foods?q=pho%20bo', { token: tokens.me })).data.items[0];
+  await call('POST', '/diary', { token: tokens.me, actAs: tmp.data.id, body: { date: '2026-03-11', mealType: 'LUNCH', foodId: pho.id, quantity: 1, unit: 'SERVING' } });
+  assert.equal(q.get('SELECT COUNT(*) AS n FROM diary_entries WHERE user_id = ?', tmp.data.id).n, 1);
+  const del = await call('DELETE', `/household/members/${tmp.data.id}`, { token: tokens.me });
+  assert.equal(del.status, 204);
+  assert.equal(q.get('SELECT COUNT(*) AS n FROM diary_entries WHERE user_id = ?', tmp.data.id).n, 0);
+  assert.equal(q.get('SELECT COUNT(*) AS n FROM users WHERE id = ?', tmp.data.id).n, 0);
+});
+
+test('actAs: món riêng của người quản lý ghi được cho thành viên', async () => {
+  const mine = await call('POST', '/foods', { token: tokens.me, body: { name: 'Canh chua cá lóc mẹ nấu', category: 'Món ăn', servingG: 300, servingLabel: '1 tô', nutrients: { kcal: 45, protein: 5, carbs: 4, fat: 1 } } });
+  assert.equal(mine.status, 201);
+  const add = await call('POST', '/diary', { token: tokens.me, actAs: ids.kid, body: { date: '2026-03-12', mealType: 'DINNER', foodId: mine.data.id, quantity: 1, unit: 'SERVING' } });
+  assert.equal(add.status, 201);
+  // người ngoài vẫn không thấy
+  const other = await call('GET', `/foods/${mine.data.id}`, { token: tokens.hung });
+  assert.equal(other.status, 404);
+});
