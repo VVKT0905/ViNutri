@@ -102,3 +102,58 @@ test('Food.isChay: món chay có trứng (Bánh mì ốp la) không tính là ă
   assert.equal(dauhu.isChay(), true);
   assert.equal(FoodRepository.findByCode('com_trang').isChay(), true);
 });
+
+// ---------- Thuật toán mâm cơm gia đình ----------
+const { FamilyPlanner } = await import('../src/services/familyPlanner.js');
+
+function demoFamily() {
+  const members = [
+    { id: 1, planner: plannerFor({ gender: 'MALE', age: 31, weightKg: 70, heightCm: 172, activityLevel: 'MODERATE' }, 1) },
+    { id: 2, planner: plannerFor({ gender: 'MALE', age: 68, weightKg: 68, heightCm: 165, activityLevel: 'SEDENTARY', goal: { goalType: 'MANAGE_CONDITION', conditions: ['GOUT', 'DIABETES'], vegetarianDays: 'TWO' } }, 2) },
+    { id: 3, planner: plannerFor({ gender: 'MALE', age: 6, weightKg: 21, heightCm: 118, activityLevel: 'MODERATE' }, 3) },
+  ];
+  const fp = new FamilyPlanner({ members, sharedMeals: ['DINNER'], random: seededRandom(11) });
+  return { members, items: fp.generate({ startDate: '2026-03-01', days: 3, budgetVnd: 300000 }) };
+}
+const fam = demoFamily();
+const of = (id, filter = () => true) => fam.items.filter((i) => i.memberId === id && filter(i));
+
+test('FamilyPlanner: ông bị gút + tiểu đường không có món purin cao/nhiều đường; ngày rằm chỉ món chay', () => {
+  const grandpa = of(2);
+  assert.ok(grandpa.length > 0);
+  assert.ok(grandpa.every((i) => i.food.purine !== 'HIGH'), grandpa.filter((i) => i.food.purine === 'HIGH').map((i) => i.food.name).join(', '));
+  assert.ok(grandpa.every((i) => i.food.conflictsWith(['GOUT', 'DIABETES']).length === 0));
+  const ram = of(2, (i) => i.planDate === '2026-03-03');
+  assert.ok(ram.length > 0 && ram.every((i) => i.food.isChay()), ram.filter((i) => !i.food.isChay()).map((i) => i.food.name).join(', '));
+});
+
+test('FamilyPlanner: bữa tối là mâm chung (cả nhà có món chung), các bữa khác ăn riêng', () => {
+  for (const date of ['2026-03-01', '2026-03-02', '2026-03-03']) {
+    const sets = [1, 2, 3].map((id) => new Set(of(id, (i) => i.planDate === date && i.mealType === 'DINNER' && i.shared).map((i) => i.food.id)));
+    const common = [...sets[0]].filter((fid) => sets[1].has(fid) && sets[2].has(fid));
+    assert.ok(common.length >= 1, `${date}: không có món chung`);
+  }
+  assert.ok(fam.items.filter((i) => i.mealType !== 'DINNER').every((i) => !i.shared));
+});
+
+test('FamilyPlanner: năng lượng trung bình/ngày của từng người trong ±15% hạn mức', () => {
+  for (const m of fam.members) {
+    const kcal = of(m.id).reduce((s, i) => s + i.food.nutrientsFor(i.grams).kcal, 0) / 3;
+    const target = m.planner.target.calories;
+    assert.ok(Math.abs(kcal - target) / target <= 0.15, `thành viên ${m.id}: ${Math.round(kcal)} / ${target}`);
+  }
+});
+
+test('FamilyPlanner: phần cơm của bé 6 tuổi ít hơn của bố trong cùng mâm', () => {
+  let compared = 0;
+  for (const date of ['2026-03-01', '2026-03-02', '2026-03-03']) {
+    const rice = (id) => of(id, (i) => i.planDate === date && i.mealType === 'DINNER' && i.shared && i.food.category === 'Ngũ cốc & tinh bột')[0];
+    const dad = rice(1);
+    const kid = rice(3);
+    if (dad && kid && dad.food.id === kid.food.id) {
+      assert.ok(kid.grams < dad.grams, `${date}: bé ${kid.grams} g, bố ${dad.grams} g`);
+      compared++;
+    }
+  }
+  assert.ok(compared >= 1, 'có ít nhất một mâm cả bố và bé cùng ăn một loại cơm');
+});

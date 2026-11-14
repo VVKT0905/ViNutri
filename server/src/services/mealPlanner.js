@@ -14,7 +14,7 @@ export const MEAL_ORDER = ['BREAKFAST', 'LUNCH', 'SNACK', 'DINNER'];
  * B3. Với từng bữa (theo thứ tự), thử các "khuôn bữa" (vd: [cơm + món mặn + rau/canh] hoặc [món một tô + rau]);
  *     mỗi khuôn chọn THAM LAM từng thành phần có điểm phạt nhỏ nhất.
  * B4. Co giãn khẩu phần các thành phần linh hoạt (cơm, món chính) để khớp năng lượng mục tiêu của bữa.
- * B5. Điểm phạt = 3×|lệch kcal| + lệch macro + vượt ngân sách + lặp món (cùng ngày / 2 ngày gần) + nhiễu ngẫu nhiên nhỏ.
+ * B5. Điểm phạt = 3×|lệch kcal| + lệch macro + vượt ngân sách + lặp món (cùng ngày / 2 ngày gần; cơm không tính) + nhiễu nhỏ.
  * B6. Sau mỗi bữa, cập nhật phần năng lượng & macro còn lại của ngày => bữa sau tự BÙ phần thiếu/thừa.
  */
 export class MealPlanner {
@@ -33,6 +33,8 @@ export class MealPlanner {
     this.recipes = recipes;
     this.basics = basics;
     this.pools = this.#buildPools(false);
+    // Cơm/tinh bột chính ăn hằng ngày là bình thường => không phạt lặp món
+    this.stapleIds = new Set(this.pools.staples.map((f) => f.id));
     this.chayPools = null; // dựng khi cần (người dùng có lịch ăn chay)
   }
 
@@ -222,6 +224,7 @@ export class MealPlanner {
     if (target.price > 0 && price > target.price) s += (price - target.price) / target.price;
     if (this.goal.hasCondition('DYSLIPIDEMIA')) s += (n.satFat * 9) / kt;
     for (const c of combo) {
+      if (this.stapleIds.has(c.food.id)) continue;
       if (usedToday.has(c.food.id)) s += c.food.kind === 'DISH' ? 1.5 : 0.3;
       const recent = history.slice(-2).some((h) => h.foodIds.has(c.food.id));
       if (recent && c.food.kind === 'DISH') s += 0.45;
