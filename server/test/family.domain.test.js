@@ -157,3 +157,15 @@ test('FamilyPlanner: phần cơm của bé 6 tuổi ít hơn của bố trong c�
   }
   assert.ok(compared >= 1, 'có ít nhất một mâm cả bố và bé cùng ăn một loại cơm');
 });
+
+const { splitTray } = await import('../src/services/mamSplitter.js');
+
+test('Chia mâm: món không ai ăn được vẫn chia hết (kèm ghi chú), không chia cho 0 người', () => {
+  const gout = (id) => ({ id, name: `Người ${id}`, goal: new Goal({ userId: id, conditions: ['GOUT'] }), target: { calories: 2000 } });
+  const liver = FoodRepository.findByCode('gan_heo') ?? FoodRepository.plannableRecipes(0).find((r) => r.purine === 'HIGH');
+  assert.equal(liver.purine, 'HIGH');
+  const r = splitTray({ eaters: [gout(1), gout(2)], dishes: [{ food: liver, totalGrams: 205 }], date: '2026-03-04', mealType: 'DINNER' });
+  assert.equal(r.shares.reduce((s, x) => s + x.grams, 0), 205);
+  assert.equal(r.shares.length, 2);
+  assert.ok(r.notes.some((n) => n.includes('Không ai trong mâm hợp với')));
+});

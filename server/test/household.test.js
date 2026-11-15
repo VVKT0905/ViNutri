@@ -176,3 +176,98 @@ test('actAs: món riêng của người quản lý ghi được cho thành viên
   const other = await call('GET', `/foods/${mine.data.id}`, { token: tokens.hung });
   assert.equal(other.status, 404);
 });
+
+// ---------- Ghi cả mâm (chia theo nhu cầu) ----------
+const sum = (arr) => arr.reduce((s, x) => s + x, 0);
+
+async function trayDishes() {
+  const rice = q.get("SELECT id FROM foods WHERE code = 'com_trang'").id;
+  const shrimp = q.get("SELECT id, name FROM foods WHERE kind = 'DISH' AND purine = 'HIGH' AND id IN (SELECT food_id FROM recipes WHERE role = 'PROTEIN') LIMIT 1");
+  const veg = q.get("SELECT id FROM foods WHERE code = 'rau_muong_xao_toi'")?.id ?? q.get("SELECT food_id AS id FROM recipes WHERE role = 'VEG' LIMIT 1").id;
+  return { rice, shrimp, veg };
+}
+
+test('Mâm: xem trước chia theo nhu cầu; người bị gút không được chia món giàu purin (kèm lý do)', async () => {
+  const { rice, shrimp, veg } = await trayDishes();
+  const me = q.get("SELECT id FROM users WHERE email = 'me@giadinh.vn'").id;
+  const body = { date: '2026-03-12', mealType: 'DINNER', memberIds: [me, ids.kid, ids.grandpa], dishes: [{ foodId: rice, totalGrams: 600 }, { foodId: shrimp.id, totalGrams: 400 }, { foodId: veg, totalGrams: 300 }] };
+  const r = await call('POST', '/household/meals/preview', { token: tokens.me, body });
+  assert.equal(r.status, 200);
+  const shares = (foodId) => r.data.shares.filter((s) => s.foodId === foodId);
+  for (const d of body.dishes) assert.equal(sum(shares(d.foodId).map((s) => s.grams)), d.totalGrams, `tổng món ${d.foodId}`);
+  assert.ok(!shares(shrimp.id).some((s) => s.memberId === ids.grandpa && s.grams > 0), 'ông không có phần tôm');
+  assert.ok(r.data.notes.some((n) => n.includes('Lê Văn Phúc') && n.includes(shrimp.name)), r.data.notes.join(' | '));
+  // cơm: chia tỉ lệ theo mục tiêu năng lượng bữa tối của từng người
+  const pm = Object.fromEntries(r.data.perMember.map((p) => [p.memberId, p]));
+  const riceOf = (id) => shares(rice).find((s) => s.memberId === id).grams;
+  const expected = pm[me].mealTargetKcal / pm[ids.kid].mealTargetKcal;
+  assert.ok(Math.abs(riceOf(me) / riceOf(ids.kid) - expected) / expected < 0.06);
+});
+
+test('Mâm: phần chỉnh tay (pins) giữ nguyên, phần còn lại chia cho người khác; ăn nhiều (1.25) được phần lớn hơn', async () => {
+  const { rice, veg } = await trayDishes();
+  const me = q.get("SELECT id FROM users WHERE email = 'me@giadinh.vn'").id;
+  const base = { date: '2026-03-12', mealType: 'DINNER', memberIds: [me, ids.kid, ids.grandpa], dishes: [{ foodId: rice, totalGrams: 600 }, { foodId: veg, totalGrams: 300 }] };
+  const pinned = await call('POST', '/household/meals/preview', { token: tokens.me, body: { ...base, pins: [{ memberId: ids.kid, foodId: rice, grams: 75 }] } });
+  assert.equal(pinned.status, 200);
+  const riceShares = pinned.data.shares.filter((s) => s.foodId === rice);
+  assert.equal(riceShares.find((s) => s.memberId === ids.kid).grams, 75);
+  assert.equal(sum(riceShares.map((s) => s.grams)), 600);
+  const normal = await call('POST', '/household/meals/preview', { token: tokens.me, body: base });
+  const hungry = await call('POST', '/household/meals/preview', { token: tokens.me, body: { ...base, appetite: { [ids.grandpa]: 1.25 } } });
+  const gp = (d) => d.shares.find((s) => s.memberId === ids.grandpa && s.foodId === rice).grams;
+  assert.ok(gp(hungry.data) > gp(normal.data));
+  const tooMuch = await call('POST', '/household/meals/preview', { token: tokens.me, body: { ...base, pins: [{ memberId: ids.kid, foodId: rice, grams: 700 }] } });
+  assert.equal(tooMuch.status, 400);
+  const stranger = await call('POST', '/household/meals/preview', { token: tokens.me, body: { ...base, memberIds: [me, 1] } });
+  assert.equal(stranger.status, 404);
+});
+
+test('Mâm: ghi vào nhật ký từng người (nguồn FAMILY_MEAL); xóa mâm xóa hết các phần', async () => {
+  const { rice, veg } = await trayDishes();
+  const me = q.get("SELECT id FROM users WHERE email = 'me@giadinh.vn'").id;
+  const date = '2026-03-13';
+  const body = { date, mealType: 'DINNER', memberIds: [me, ids.kid, ids.grandpa], dishes: [{ foodId: rice, totalGrams: 500 }, { foodId: veg, totalGrams: 300 }] };
+  const r = await call('POST', '/household/meals', { token: tokens.me, body });
+  assert.equal(r.status, 201);
+  for (const id of [me, ids.kid, ids.grandpa]) {
+    const day = await call('GET', `/diary?date=${date}`, { token: tokens.me, actAs: id });
+    const dinner = day.data.meals.DINNER ?? day.data.meals.find?.((m) => m.mealType === 'DINNER')?.entries;
+    const entries = Array.isArray(dinner) ? dinner : dinner.entries;
+    assert.equal(entries.length, 2, `thành viên ${id}`);
+    assert.ok(entries.every((e) => e.source === 'FAMILY_MEAL'));
+  }
+  const list = await call('GET', `/household/meals?date=${date}`, { token: tokens.me });
+  assert.equal(list.data.length, 1);
+  assert.equal(list.data[0].dishes.length, 2);
+  const del = await call('DELETE', `/household/meals/${r.data.id}`, { token: tokens.me });
+  assert.equal(del.status, 204);
+  assert.equal(q.get("SELECT COUNT(*) AS n FROM diary_entries WHERE log_date = ? AND source = 'FAMILY_MEAL'", date).n, 0);
+});
+
+// ---------- Thực đơn gia đình ----------
+test('Thực đơn gia đình: 3 ngày, bữa tối là mâm chung có ngày âm lịch; đi chợ chung; ghi mâm theo thực đơn', async () => {
+  const gen = await call('POST', '/household/plans/generate', { token: tokens.me, body: { startDate: '2026-03-01', days: 3 } });
+  assert.equal(gen.status, 201);
+  const plan = gen.data;
+  assert.equal(plan.days.length, 3);
+  assert.equal(plan.members.length, 3);
+  const ram = plan.days.find((d) => d.date === '2026-03-03');
+  assert.equal(ram.lunar.day, 15);
+  assert.deepEqual(ram.vegetarianMemberIds, [ids.grandpa]);
+  const dinner = plan.days[0].meals.find((m) => m.mealType === 'DINNER');
+  assert.equal(dinner.shared, true);
+  assert.ok(dinner.dishes.length >= 3);
+  assert.ok(dinner.dishes.every((d) => d.totalGrams === sum(d.shares.map((s) => s.grams))));
+  assert.ok(plan.days[0].totals.every((t) => t.kcal > 0 && t.pct > 70 && t.pct < 130), JSON.stringify(plan.days[0].totals));
+  const list = await call('GET', '/household/plans', { token: tokens.me });
+  assert.ok(list.data.some((p) => p.id === plan.id));
+  const groc = await call('GET', `/household/plans/${plan.id}/grocery`, { token: tokens.me });
+  assert.equal(groc.status, 200);
+  assert.ok(groc.data.items.length > 5 && groc.data.totalPriceVnd > 0);
+  const log = await call('POST', `/household/plans/${plan.id}/log`, { token: tokens.me, body: { date: '2026-03-01', mealType: 'DINNER' } });
+  assert.equal(log.status, 201);
+  const kidDinner = q.get("SELECT COUNT(*) AS n FROM diary_entries WHERE user_id = ? AND log_date = '2026-03-01' AND meal_type = 'DINNER' AND source = 'FAMILY_MEAL'", ids.kid).n;
+  assert.equal(kidDinner, dinner.dishes.filter((d) => d.shares.some((s) => s.memberId === ids.kid)).length + dinner.extras.filter((e) => e.memberId === ids.kid).length);
+  assert.equal((await call('GET', `/household/plans/${plan.id}`, { token: tokens.hung })).status, 403);
+});

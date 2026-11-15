@@ -3,7 +3,7 @@ import { Food } from '../domain/Food.js';
 import { DiaryEntry, WaterLog, NutritionAlert } from '../domain/Tracking.js';
 
 const ENTRY_SELECT = `SELECT f.*, d.id AS entry_id, d.user_id AS entry_user_id, d.log_date, d.meal_type, d.quantity,
-  d.unit AS entry_unit, d.grams, d.source AS entry_source, d.logged_at
+  d.unit AS entry_unit, d.grams, d.source AS entry_source, d.logged_at, d.family_meal_id
   FROM diary_entries d JOIN foods f ON f.id = d.food_id`;
 
 function toEntry(r) {
@@ -18,6 +18,7 @@ function toEntry(r) {
     grams: r.grams,
     source: r.entry_source,
     loggedAt: r.logged_at,
+    familyMealId: r.family_meal_id ?? null,
   });
 }
 
@@ -37,7 +38,7 @@ export const DiaryRepository = {
 
   insert(e) {
     const { lastInsertRowid } = q.run(
-      'INSERT INTO diary_entries (user_id, log_date, meal_type, food_id, quantity, unit, grams, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO diary_entries (user_id, log_date, meal_type, food_id, quantity, unit, grams, source, family_meal_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
       e.userId,
       e.logDate,
       e.mealType,
@@ -46,6 +47,7 @@ export const DiaryRepository = {
       e.unit,
       e.grams,
       e.source,
+      e.familyMealId ?? null,
     );
     return this.findById(Number(lastInsertRowid));
   },

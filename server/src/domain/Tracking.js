@@ -4,8 +4,8 @@ import { round } from '../utils/common.js';
 
 /** Một lần ghi món ăn vào nhật ký. */
 export class DiaryEntry {
-  constructor({ id = null, userId, logDate, mealType, food, quantity, unit, grams, source = 'MANUAL', loggedAt = null }) {
-    Object.assign(this, { id, userId, logDate, mealType, food, quantity, unit, grams, source, loggedAt });
+  constructor({ id = null, userId, logDate, mealType, food, quantity, unit, grams, source = 'MANUAL', loggedAt = null, familyMealId = null }) {
+    Object.assign(this, { id, userId, logDate, mealType, food, quantity, unit, grams, source, loggedAt, familyMealId });
   }
 
   nutrients() {
@@ -22,6 +22,7 @@ export class DiaryEntry {
       grams: round(this.grams, 1),
       source: this.source,
       loggedAt: this.loggedAt,
+      familyMealId: this.familyMealId,
       food: { id: this.food.id, name: this.food.name, brand: this.food.brand, unit: this.food.unit, servingG: this.food.servingG, servingLabel: this.food.servingLabel, kind: this.food.kind },
       nutrients: this.nutrients(),
     };

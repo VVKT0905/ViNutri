@@ -7,7 +7,7 @@ import { ProfileService } from './profileService.js';
 import { AlertService } from './alertService.js';
 import { addDays, check, forbidden, notFound, nowTimeHM, todayISO } from '../utils/common.js';
 
-const SOURCES = ['MANUAL', 'BARCODE', 'AI_PHOTO', 'MEAL_PLAN', 'SUGGESTION'];
+const SOURCES = ['MANUAL', 'BARCODE', 'AI_PHOTO', 'MEAL_PLAN', 'SUGGESTION', 'FAMILY_MEAL'];
 
 export const DiaryService = {
   /** Tổng hợp ngày: nhật ký 4 bữa, nước, vận động, hạn mức còn lại. */
