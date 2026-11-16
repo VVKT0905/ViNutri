@@ -271,3 +271,20 @@ test('Thực đơn gia đình: 3 ngày, bữa tối là mâm chung có ngày âm
   assert.equal(kidDinner, dinner.dishes.filter((d) => d.shares.some((s) => s.memberId === ids.kid)).length + dinner.extras.filter((e) => e.memberId === ids.kid).length);
   assert.equal((await call('GET', `/household/plans/${plan.id}`, { token: tokens.hung })).status, 403);
 });
+
+test('Seed: nhà chị Minh Anh có 4 người, 14 mâm tối đã ghi, tối ăn tôm thì ông (gút) không có phần tôm, có thực đơn 14 ngày', async () => {
+  const demo = (await call('POST', '/auth/login', { body: { email: 'demo@vinutri.vn', password: 'Demo@1234' } })).data.token;
+  const h = await call('GET', '/household', { token: demo });
+  assert.equal(h.data.members.length, 4);
+  const grandpa = h.data.members.find((m) => m.relation === 'Bố chồng');
+  assert.deepEqual(grandpa.conditions.sort(), ['DIABETES', 'GOUT']);
+  const hid = h.data.household.id;
+  assert.equal(q.get("SELECT COUNT(*) AS n FROM family_meals WHERE household_id = ? AND meal_type = 'DINNER'", hid).n, 14);
+  const shrimp = q.get("SELECT id FROM foods WHERE code = 'tom_rang'").id;
+  assert.ok(q.get('SELECT COUNT(*) AS n FROM diary_entries WHERE food_id = ? AND family_meal_id IS NOT NULL', shrimp).n >= 2, 'cả nhà có ăn tôm');
+  assert.equal(q.get('SELECT COUNT(*) AS n FROM diary_entries WHERE food_id = ? AND user_id = ?', shrimp, grandpa.id).n, 0);
+  const plans = await call('GET', '/household/plans', { token: demo });
+  assert.equal(plans.data.length, 1);
+  const plan = await call('GET', `/household/plans/${plans.data[0].id}`, { token: demo });
+  assert.equal(plan.data.days.length, 14);
+});

@@ -17,6 +17,10 @@ import { ProfileService } from '../services/profileService.js';
 import { DiaryService } from '../services/diaryService.js';
 import { ActivityService } from '../services/activityService.js';
 import { MealPlanService } from '../services/mealPlanService.js';
+import { HouseholdService } from '../services/householdService.js';
+import { FamilyPlanService } from '../services/familyPlanService.js';
+import { FamilyMealService } from '../services/familyMealService.js';
+import { HouseholdRepository } from '../repositories/householdRepository.js';
 import { AdviceService } from '../services/adviceService.js';
 import { ExpertService, ChatService, AppointmentService } from '../services/consultationService.js';
 import { addDays, hashString, seededRandom, todayISO } from '../utils/common.js';
@@ -103,26 +107,69 @@ function seedDiary(user, days, { indulgent = [], rand }) {
   }
 }
 
-/** Nhật ký "tuân thủ tốt": lấy thực đơn do thuật toán sinh, cộng nhiễu ±15% và thỉnh thoảng ăn vặt. */
-function seedDiaryFromPlanner(user, days, { rand, treats = [] }) {
-  const today = todayISO();
+/**
+ * GIA ĐÌNH DEMO – nhà chị Minh Anh, ăn chung mâm bữa tối:
+ *  - Lê Quốc Bảo (chồng), Lê Văn Phúc (bố chồng: gút + tiểu đường, ăn chay mùng 1 & rằm), Lê Minh Khôi (con, 6 tuổi).
+ *  - 14 ngày đã qua: chạy thuật toán mâm rồi ghi nhật ký có nhiễu ±15% (bữa tối ghi dạng "cả mâm").
+ *    Một tối cả nhà ăn tôm rang (giàu purin) => ông được loại khỏi món đó khi chia mâm.
+ *  - Thực đơn gia đình 14 ngày từ hôm nay.
+ */
+const FAMILY = [
+  { fullName: 'Lê Quốc Bảo', relation: 'Chồng', gender: 'MALE', birthDate: '1995-03-01', heightCm: 172, weightKg: 70, activityLevel: 'MODERATE', goalType: 'MAINTAIN', conditions: [], vegetarianDays: 'NONE' },
+  { fullName: 'Lê Văn Phúc', relation: 'Bố chồng', gender: 'MALE', birthDate: '1958-06-02', heightCm: 165, weightKg: 68, activityLevel: 'SEDENTARY', goalType: 'MANAGE_CONDITION', conditions: ['GOUT', 'DIABETES'], vegetarianDays: 'TWO' },
+  { fullName: 'Lê Minh Khôi', relation: 'Con', gender: 'MALE', birthDate: '2020-03-10', heightCm: 118, weightKg: 21, activityLevel: 'MODERATE', goalType: 'MAINTAIN', conditions: [], vegetarianDays: 'NONE' },
+];
+
+function seedFamily(anh, today) {
+  HouseholdService.update(anh, { name: 'Nhà chị Minh Anh', sharedMeals: ['DINNER'], dailyBudgetVnd: 320000 });
+  for (const m of FAMILY) HouseholdService.addMember(anh, { ...m, dietType: 'NORMAL', excludedKeywords: [] });
+  const { members } = HouseholdService.members(anh);
+  const household = HouseholdRepository.findByOwner(anh.id);
+  const rand = seededRandom(hashString('family'));
+  const days = 14;
   const start = addDays(today, -days);
-  const { planner } = MealPlanService.plannerFor(user.id, `seed:${user.id}`);
-  const items = planner.generate({ startDate: start, days: days + 1, budgetVnd: 150000 });
+  const { items } = FamilyPlanService.buildItems(anh, { startDate: start, days: days + 1 }, { seed: 'history' });
+  const noisy = (g) => Math.max(10, Math.round((g * (0.85 + rand() * 0.3)) / 5) * 5);
+  const shrimpNight = addDays(today, -3);
+
   for (let d = days; d >= 0; d--) {
     const date = addDays(today, -d);
-    let dayItems = items.filter((i) => i.planDate === date);
-    if (d === 0) dayItems = dayItems.filter((i) => ['BREAKFAST', 'LUNCH'].includes(i.mealType));
-    if (d > 0 && rand() < 0.3) dayItems = dayItems.filter((i) => i.mealType !== 'SNACK');
-    const logs = dayItems.map((i) => ({ foodId: i.food.id, grams: Math.round(i.grams * (0.85 + rand() * 0.3)), mealType: i.mealType }));
-    if (d > 0 && treats.length && rand() < 0.2) {
-      const f = FoodRepository.findByCode(treats[Math.floor(rand() * treats.length)]);
-      if (f) logs.push({ foodId: f.id, grams: f.servingG, mealType: 'SNACK' });
+    const dayItems = items.filter((i) => i.planDate === date && (d > 0 || ['BREAKFAST', 'LUNCH'].includes(i.mealType)));
+    // Bữa riêng của từng người
+    for (const { user } of members) {
+      const own = dayItems.filter((i) => i.memberId === user.id && !i.shared && i.mealType !== 'DINNER');
+      if (d > 0 && rand() < 0.25) own.splice(0, own.length, ...own.filter((i) => i.mealType !== 'SNACK'));
+      const logs = own.map((i) => ({ foodId: i.food.id, grams: noisy(i.grams), mealType: i.mealType }));
+      if (user.id === anh.id && d > 0 && rand() < 0.2) {
+        const treat = FoodRepository.findByCode(rand() < 0.5 ? 'tra_sua' : 'banh_flan');
+        logs.push({ foodId: treat.id, grams: treat.servingG, mealType: 'SNACK' });
+      }
+      if (logs.length) DiaryService.addMany(user, { date, items: logs, source: 'MANUAL' });
+      const glasses = d === 0 ? 3 : (user.id === anh.id ? 6 : 4) + Math.floor(rand() * 4);
+      for (let g = 0; g < glasses; g++) DiaryService.addWater(user, { date, amountMl: 250 });
     }
-    if (logs.length) DiaryService.addMany(user, { date, items: logs, source: 'MANUAL' });
-    const glasses = d === 0 ? 3 : 6 + Math.floor(rand() * 4);
-    for (let g = 0; g < glasses; g++) DiaryService.addWater(user, { date, amountMl: 250 });
+    if (d === 0) continue;
+    // Bữa tối: ghi "cả mâm"
+    if (date === shrimpNight) {
+      const dish = (code) => FoodRepository.findByCode(code).id;
+      FamilyMealService.create(anh, {
+        date,
+        mealType: 'DINNER',
+        dishes: [
+          { foodId: dish('com_trang'), totalGrams: 750 },
+          { foodId: dish('tom_rang'), totalGrams: 450 },
+          { foodId: dish('rau_muong_xao_toi'), totalGrams: 400 },
+          { foodId: dish('canh_chua_ca'), totalGrams: 900 },
+        ],
+      });
+      continue;
+    }
+    const dinner = dayItems.filter((i) => i.mealType === 'DINNER');
+    const dishes = [...new Map(dinner.map((i) => [i.food.id, { food: i.food }])).values()];
+    const shares = dinner.map((i) => ({ memberId: i.memberId, foodId: i.food.id, grams: noisy(i.grams) }));
+    FamilyMealService.save(anh, { household, date, mealType: 'DINNER', dishes }, shares);
   }
+  FamilyPlanService.generate(anh, { startDate: today, days: 14 }, { seed: 'current' });
 }
 
 async function seedDemoData() {
@@ -150,7 +197,7 @@ async function seedDemoData() {
     MeasurementRepository.insert(new BodyMeasurement({ userId: hung.id, measuredOn: date, weightKg: Math.round((78.5 - (10 - w) * 0.15) * 10) / 10, waistCm: 98 - Math.round((10 - w) * 0.2), bodyFatPct: 27 }));
   }
 
-  seedDiaryFromPlanner(anh, 13, { rand: seededRandom(hashString('anh')), treats: ['tra_sua', 'banh_flan'] });
+  seedFamily(anh, today);
   seedDiary(hung, 13, { rand: seededRandom(hashString('hung')), indulgent: ['gan_heo', 'tom_su', 'nuoc_ngot', 'che_dau_xanh'] });
 
   // Vận động: kết nối Google Health Connect (giả lập) + vài buổi tập nhập tay

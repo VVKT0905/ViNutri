@@ -19,18 +19,9 @@ const portion = (food, grams) => ({ food: foodBrief(food), grams: Math.round(gra
 export const FamilyPlanService = {
   /** @param {{seed?: string}} opts  hạt giống cố định (dùng khi seed dữ liệu demo) */
   generate(owner, data, { seed = null } = {}) {
-    const { household, members } = HouseholdService.members(owner);
-    if (!household || members.length < 2) throw badRequest('Hãy thêm ít nhất một thành viên gia đình trước khi lập thực đơn chung');
     const startDate = check.date(data.startDate || todayISO());
     const days = check.number(data.days ?? 7, 'Số ngày', { min: 1, max: 14 });
-    const salt = seed ?? `${Date.now()}`;
-    const planMembers = members.map((m) => {
-      if (!m.ctx.target) throw badRequest(`${m.user.fullName} chưa có đủ chỉ số cơ thể để lập thực đơn`);
-      return { id: m.user.id, planner: MealPlanService.plannerFor(m.user.id, `fam:${m.user.id}:${startDate}:${salt}`).planner };
-    });
-    const planner = new FamilyPlanner({ members: planMembers, sharedMeals: household.sharedMeals, random: seededRandom(hashString(`fam:${household.id}:${startDate}:${salt}`)) });
-    const items = planner.generate({ startDate, days, budgetVnd: household.dailyBudgetVnd });
-    if (!items.length) throw badRequest('Không tìm được món phù hợp với cả nhà. Hãy nới lỏng danh sách kiêng của các thành viên.');
+    const { household, items } = this.buildItems(owner, { startDate, days }, { seed });
     const id = FamilyPlanRepository.insert({
       householdId: household.id,
       title: check.string(data.title, 'Tên thực đơn', { min: 0, max: 100, optional: true }) || `Thực đơn gia đình ${days} ngày từ ${startDate.split('-').reverse().join('/')}`,
@@ -40,6 +31,21 @@ export const FamilyPlanService = {
       items,
     });
     return this.view(owner, FamilyPlanRepository.findById(id));
+  },
+
+  /** Chạy thuật toán mâm cho cả nhà (chưa lưu). */
+  buildItems(owner, { startDate, days }, { seed = null } = {}) {
+    const { household, members } = HouseholdService.members(owner);
+    if (!household || members.length < 2) throw badRequest('Hãy thêm ít nhất một thành viên gia đình trước khi lập thực đơn chung');
+    const salt = seed ?? `${Date.now()}`;
+    const planMembers = members.map((m) => {
+      if (!m.ctx.target) throw badRequest(`${m.user.fullName} chưa có đủ chỉ số cơ thể để lập thực đơn`);
+      return { id: m.user.id, planner: MealPlanService.plannerFor(m.user.id, `fam:${m.user.id}:${startDate}:${salt}`).planner };
+    });
+    const planner = new FamilyPlanner({ members: planMembers, sharedMeals: household.sharedMeals, random: seededRandom(hashString(`fam:${household.id}:${startDate}:${salt}`)) });
+    const items = planner.generate({ startDate, days, budgetVnd: household.dailyBudgetVnd });
+    if (!items.length) throw badRequest('Không tìm được món phù hợp với cả nhà. Hãy nới lỏng danh sách kiêng của các thành viên.');
+    return { household, items };
   },
 
   list(owner) {
