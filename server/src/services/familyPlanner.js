@@ -1,5 +1,5 @@
 import { MEAL_ORDER, MealPlanner } from './mealPlanner.js';
-import { addDays, normalizeText } from '../utils/common.js';
+import { addDays, clamp, normalizeText } from '../utils/common.js';
 
 /**
  * THUẬT TOÁN MÂM CƠM GIA ĐÌNH
@@ -18,12 +18,13 @@ import { addDays, normalizeText } from '../utils/common.js';
  *      Ô tinh bột ưu tiên CƠM (+0.3 nếu là khoai...): mâm cơm Việt lấy nồi cơm làm trung tâm.
  *  M4. Ai không ăn được món mặn hoặc cơm của mâm (ngày chay, gút, tiểu đường...) => thêm "PHẦN RIÊNG":
  *      món tốt nhất cùng loại trong nhóm món của chính người đó (vd: đậu hũ cho ông ngày rằm, cơm gạo lứt).
- *  M5. Chia khẩu phần: mỗi người co giãn khẩu phần các món mình ăn trong khoảng cho phép
- *      (cơm 0.3–2.5 chén, món mặn 0.4–1.8 phần, rau/canh 0.5–1.5 phần) để sát mục tiêu bữa của họ.
+ *  M5. Chia khẩu phần – CƠM LÀ CẦN GẠT CHÍNH: món mặn/rau/canh co giãn (0.4–1.8 / 0.5–1.5 phần) để lấy phần
+ *      năng lượng còn lại sau khi chừa cho cơm (≈ 75% tỷ lệ tinh bột trong hạn mức của người đó), rồi cơm bù
+ *      cho đủ mục tiêu bữa (0.3–2.5 chén, làm tròn ¼ chén).
  *      => cùng một nồi cơm, đĩa thịt kho, nhưng ông 1 chén, bố 2 chén, bé nửa chén.
  */
 const EXCLUDED_PENALTY = 0.6;
-const NON_RICE_STAPLE_PENALTY = 0.3;
+const NON_RICE_STAPLE_PENALTY = 0.6;
 const PRIVATE_SLOTS = ['PROTEIN', 'STAPLE'];
 const isRice = (food) => normalizeText(food.name).startsWith('com ');
 const TRAY_SLOTS = [
@@ -34,6 +35,26 @@ const TRAY_SLOTS = [
   ['SOUP', (P, meal) => P[meal].SOUP, 0.5, 1.5],
 ];
 const TRAY_MEALS = ['LUNCH', 'DINNER'];
+
+/**
+ * M5: khẩu phần một người trong mâm. Trả về cùng thứ tự với `dishes`.
+ * @param {Array<{slot:string, food, minF:number, maxF:number}>} dishes
+ */
+export function fitPlate(planner, dishes, target) {
+  const staple = dishes.find((d) => d.slot === 'STAPLE');
+  if (!staple || target.kcal <= 0) return planner.fitPortions(dishes, target);
+  const riceShare = clamp(((target.carbs * 4) / target.kcal) * 0.75, 0.2, 0.5);
+  const others = dishes.filter((d) => d !== staple);
+  const fittedOthers = others.length ? planner.fitPortions(others, { ...target, kcal: target.kcal * (1 - riceShare) }) : [];
+  const used = fittedOthers.reduce((s, f) => s + f.food.nutrientsFor(f.grams).kcal, 0);
+  const perGram = staple.food.nutrientsFor(100).kcal / 100;
+  const quarter = staple.food.servingG / 4;
+  const raw = perGram > 0 ? (target.kcal - used) / perGram : staple.food.servingG;
+  const grams = Math.round(clamp(raw, staple.minF * staple.food.servingG, staple.maxF * staple.food.servingG) / quarter) * quarter;
+  const fittedStaple = { food: staple.food, grams: Math.max(quarter, grams), minF: staple.minF, maxF: staple.maxF };
+  let k = 0;
+  return dishes.map((d) => (d === staple ? fittedStaple : fittedOthers[k++]));
+}
 
 export class FamilyPlanner {
   /**
@@ -137,13 +158,13 @@ export class FamilyPlanner {
         let best = null;
         for (const food of pick(poolsOf.get(m.id), meal) || []) {
           const trial = [...mine, ...extras, { slot, food, minF, maxF }];
-          const cost = m.planner.score(m.planner.fitPortions(trial, targets.get(m.id)), targets.get(m.id), state.get(m.id).usage) + (slot === 'STAPLE' && !isRice(food) ? NON_RICE_STAPLE_PENALTY : 0);
+          const cost = m.planner.score(fitPlate(m.planner, trial, targets.get(m.id)), targets.get(m.id), state.get(m.id).usage) + (slot === 'STAPLE' && !isRice(food) ? NON_RICE_STAPLE_PENALTY : 0);
           if (!best || cost < best.cost) best = { food, cost };
         }
         if (best) extras.push({ slot, food: best.food, minF, maxF, extra: true });
       }
       const all = [...mine, ...extras];
-      const fitted = all.length ? m.planner.fitPortions(all, targets.get(m.id)) : [];
+      const fitted = all.length ? fitPlate(m.planner, all, targets.get(m.id)) : [];
       plates.set(
         m.id,
         fitted.map((f, i) => ({ food: f.food, grams: Math.round(f.grams), shared: !all[i].extra })),
@@ -156,6 +177,6 @@ export class FamilyPlanner {
   #memberCost(m, trial, canEat, targets, state) {
     const mine = trial.filter((t) => canEat.get(m.id)[t.slot].has(t.food.id));
     const target = targets.get(m.id);
-    return m.planner.score(mine.length ? m.planner.fitPortions(mine, target) : [], target, state.get(m.id).usage);
+    return m.planner.score(mine.length ? fitPlate(m.planner, mine, target) : [], target, state.get(m.id).usage);
   }
 }
