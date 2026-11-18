@@ -17,6 +17,25 @@ export const tokenStore = {
   },
 };
 
+/** Thành viên gia đình đang được xem/ghi thay (ủy quyền giám hộ). null = chính mình. */
+const ACTING_KEY = 'vinutri_acting';
+export const actingStore = {
+  get: () => {
+    try {
+      return localStorage.getItem(ACTING_KEY);
+    } catch {
+      return null;
+    }
+  },
+  set: (id) => {
+    try {
+      id ? localStorage.setItem(ACTING_KEY, String(id)) : localStorage.removeItem(ACTING_KEY);
+    } catch {
+      /* bỏ qua */
+    }
+  },
+};
+
 export class ApiError extends Error {
   constructor(status, message, code) {
     super(message);
@@ -32,6 +51,8 @@ async function request(method, path, body, { raw = false } = {}) {
   const headers = {};
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
+  const acting = actingStore.get();
+  if (acting) headers['X-Acting-As'] = acting;
   let payload;
   if (body instanceof FormData) payload = body;
   else if (body !== undefined) {

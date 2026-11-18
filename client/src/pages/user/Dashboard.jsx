@@ -7,7 +7,9 @@ import { AlertItem, Empty, ErrorBox, LimitBar, Loading, MacroRow, Ring, Stat, us
 import { fmtNum, mealLabel, todayISO } from '../../utils.js';
 
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user, acting } = useAuth();
+  const person = acting ? acting.fullName : user.fullName;
+  const firstName = person.trim().split(/s+/).slice(-1)[0];
   const toast = useToast();
   const [params] = useSearchParams();
   const alertsRef = useRef(null);
@@ -27,7 +29,7 @@ export default function Dashboard() {
   if (!d.target) {
     return (
       <div className="card">
-        <h2>Chào {user.fullName}! 👋</h2>
+        <h2>{acting ? `Hồ sơ của ${acting.relation.toLowerCase()} ${person}` : `Chào ${person}!`}</h2>
         <p>Hãy nhập chiều cao, cân nặng, tuổi và mục tiêu để ViNutri tính BMI, BMR, TDEE và hạn mức dinh dưỡng mỗi ngày cho bạn.</p>
         <Link className="btn" to="/profile">Thiết lập hồ sơ ngay</Link>
       </div>
@@ -59,7 +61,7 @@ export default function Dashboard() {
     <>
       <div className="page-head">
         <div>
-          <h1>Xin chào, {user.fullName.split(' ').slice(-1)[0]} 👋</h1>
+          <h1>{acting ? `${acting.relation} ${firstName}` : `Xin chào, ${firstName}`}</h1>
           <p>Tình hình dinh dưỡng hôm nay ({today.split('-').reverse().join('/')})</p>
         </div>
         <div className="row">

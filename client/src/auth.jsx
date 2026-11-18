@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, setUnauthorizedHandler, tokenStore } from './api.js';
+import { actingStore, api, setUnauthorizedHandler, tokenStore } from './api.js';
 
 const AuthContext = createContext(null);
 
@@ -7,15 +7,41 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [meta, setMeta] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [household, setHousehold] = useState(null);
+  const [actingId, setActingId] = useState(() => Number(actingStore.get()) || null);
+
+  /** Chuyển sang xem/ghi thay một thành viên gia đình (null = quay về chính mình). */
+  const setActing = useCallback((id) => {
+    actingStore.set(id || null);
+    setActingId(id || null);
+  }, []);
+
+  const refreshHousehold = useCallback(async () => {
+    const d = await api.get('/household');
+    setHousehold(d);
+    // thành viên đang xem đã bị xóa => quay về chính mình
+    setActingId((cur) => {
+      if (cur && !d.members.some((m) => m.id === cur && !m.isSelf)) {
+        actingStore.set(null);
+        return null;
+      }
+      return cur;
+    });
+    return d;
+  }, []);
 
   const logout = useCallback(() => {
     tokenStore.set(null);
+    actingStore.set(null);
+    setActingId(null);
+    setHousehold(null);
     setUser(null);
   }, []);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
       tokenStore.set(null);
+      actingStore.set(null);
       setUser(null);
     });
     api.get('/meta').then(setMeta).catch(() => {});
@@ -31,6 +57,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(async (email, password) => {
+    actingStore.set(null);
+    setActingId(null);
     const d = await api.post('/auth/login', { email, password });
     tokenStore.set(d.token);
     setUser(d.user);
@@ -49,7 +77,17 @@ export function AuthProvider({ children }) {
     setUser(d.user);
   }, []);
 
-  const value = useMemo(() => ({ user, meta, loading, login, register, logout, refreshUser }), [user, meta, loading, login, register, logout, refreshUser]);
+  useEffect(() => {
+    if (user?.role === 'USER') refreshHousehold().catch(() => setHousehold(null));
+    else setHousehold(null);
+  }, [user, refreshHousehold]);
+
+  const acting = useMemo(() => (actingId && household?.members.find((m) => m.id === actingId && !m.isSelf)) || null, [actingId, household]);
+
+  const value = useMemo(
+    () => ({ user, meta, loading, login, register, logout, refreshUser, household, refreshHousehold, acting, setActing }),
+    [user, meta, loading, login, register, logout, refreshUser, household, refreshHousehold, acting, setActing],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
