@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { ErrorBox, Field, Loading, Stat, useAsync, useToast } from '../../components/ui.jsx';
-import { fmtNum } from '../../utils.js';
+import { fmtNum, VEGETARIAN_DAYS } from '../../utils.js';
 
 function BodyForm({ body, meta, onSaved }) {
   const toast = useToast();
@@ -104,6 +104,11 @@ function GoalForm({ goal, meta, onSaved }) {
         )}
         <Field label="Ngân sách ăn uống/ngày (đ)">
           <input type="number" step="1000" value={f.dailyBudgetVnd} onChange={set('dailyBudgetVnd')} />
+        </Field>
+        <Field label="Ăn chay theo lịch âm" hint="Ngày chay chỉ gợi ý món chay (không thịt cá, không trứng)">
+          <select value={f.vegetarianDays ?? 'NONE'} onChange={set('vegetarianDays')}>
+            {Object.entries(VEGETARIAN_DAYS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
         </Field>
       </div>
       <div>

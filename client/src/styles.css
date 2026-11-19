@@ -192,3 +192,50 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 }
 .food-results { min-height: 340px; max-height: 340px; overflow-y: auto; }
 .list-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 8px 10px 2px; }
+
+/* ===== Gia đình: chuyển người & mâm cơm ===== */
+.today-label { font-size: 0.9rem; white-space: nowrap; }
+.member-switch { display: flex; gap: 4px; padding: 3px; background: #fff; border: 1px solid var(--line); border-radius: 999px; overflow-x: auto; max-width: 52vw; }
+.member-chip { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 3px 10px 3px 3px; border-radius: 999px; font: inherit; font-size: 0.85rem; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.member-chip:hover { background: #f1f4f2; }
+.member-chip.on { background: var(--ink); color: #fff; }
+.member-chip.on .avatar { background: #fff; color: var(--ink); }
+.avatar.sm { width: 24px; height: 24px; font-size: 0.75rem; }
+.acting-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 28px; background: #fff7e6; border-bottom: 1px solid #f0dcae; color: #6b4a0f; font-size: 0.9rem; }
+.mam { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.mam-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.mam-head .lunar { font-size: 0.8rem; color: var(--muted); }
+.mam-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.mam-table th { font-size: 0.72rem; text-transform: none; letter-spacing: 0; padding: 6px 8px; white-space: nowrap; }
+.mam-table td { padding: 7px 8px; }
+.mam-table td.dish { font-weight: 600; }
+.mam-table td.dish small { display: block; font-weight: 400; }
+.mam-table td.portion { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mam-table td.portion.none { color: #b9c0c7; }
+.mam-table tr.total td { border-top: 1px solid var(--line); border-bottom: 0; font-weight: 600; }
+.tag { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: #eef1f3; color: var(--ink-2); }
+.tag.chay { background: #edf6e9; color: #3d6b22; }
+.tag.rieng { background: #fdf1e5; color: #9a5315; }
+.pct-ok { color: var(--green); }
+.pct-warn { color: #b5631c; }
+.member-card { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #eef1f3; }
+.member-card:last-child { border-bottom: 0; }
+.member-card .avatar { width: 40px; height: 40px; }
+.split-grid { width: 100%; border-collapse: collapse; }
+.split-grid input { width: 78px; padding: 5px 7px; text-align: right; }
+.note-list { margin: 8px 0 0; padding-left: 18px; font-size: 0.85rem; color: #7a5212; }
+@media (max-width: 820px) {
+  .member-switch { max-width: 60vw; }
+  .member-chip-label { display: none; }
+  .member-chip { padding: 3px; }
+  .acting-banner { padding: 8px 16px; }
+  .today-label { display: none; }
+}
+.day-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.day-pill { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 66px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; cursor: pointer; color: var(--ink-2); }
+.day-pill .wd { font-size: 0.72rem; text-transform: capitalize; color: var(--muted); }
+.day-pill .lunar { font-size: 0.7rem; color: var(--muted); }
+.day-pill.today { border-color: var(--green); }
+.day-pill.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.day-pill.on .wd, .day-pill.on .lunar { color: #c9d3cc; }
+.dot-chay { position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: #5f9e3a; }

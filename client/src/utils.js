@@ -29,5 +29,7 @@ export const fmtVnd = (v) => `${fmtNum(Math.round((v || 0) / 1000) * 1000)} đ`;
 
 export const ROLE_LABEL = { USER: 'Người dùng', EXPERT: 'Chuyên gia', ADMIN: 'Quản trị viên' };
 export const SOURCE_LABEL = { SYSTEM: 'Hệ thống', USER: 'Của tôi', OPEN_FOOD_FACTS: 'Open Food Facts', AI: 'AI ước tính' };
-export const ENTRY_SOURCE_LABEL = { MANUAL: 'Nhập tay', BARCODE: 'Mã vạch', AI_PHOTO: 'Ảnh AI', MEAL_PLAN: 'Thực đơn', SUGGESTION: 'Gợi ý' };
+export const ENTRY_SOURCE_LABEL = { MANUAL: 'Nhập tay', BARCODE: 'Mã vạch', AI_PHOTO: 'Ảnh AI', MEAL_PLAN: 'Thực đơn', SUGGESTION: 'Gợi ý', FAMILY_MEAL: 'Mâm gia đình' };
+export const VEGETARIAN_DAYS = { NONE: 'Không ăn chay', TWO: 'Mùng 1 và rằm (15)', FOUR: 'Mùng 1, 14, rằm và cuối tháng' };
+export const RELATIONS = ['Chồng', 'Vợ', 'Con', 'Bố', 'Mẹ', 'Ông', 'Bà', 'Bố chồng', 'Mẹ chồng', 'Bố vợ', 'Mẹ vợ', 'Anh', 'Chị', 'Em', 'Cháu'];
 export const STATUS_LABEL = { PENDING: 'Đang chờ', ACCEPTED: 'Đang kết nối', REJECTED: 'Đã từ chối', REVOKED: 'Đã hủy', APPROVED: 'Đã duyệt', REQUESTED: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', CANCELLED: 'Đã hủy', COMPLETED: 'Hoàn thành', ACTIVE: 'Hoạt động', LOCKED: 'Đã khóa' };

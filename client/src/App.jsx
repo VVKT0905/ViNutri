@@ -18,6 +18,7 @@ import ClientDetail from './pages/expert/ClientDetail.jsx';
 import ExpertProfile from './pages/expert/ExpertProfile.jsx';
 import AdminHome from './pages/admin/AdminHome.jsx';
 import Consult from './pages/shared/Consult.jsx';
+import Family from './pages/user/Family.jsx';
 
 const HOME = { USER: '/', EXPERT: '/expert', ADMIN: '/admin' };
 
@@ -48,6 +49,7 @@ export default function App() {
         <Route path="diary" element={<Protected roles={['USER']}><Diary /></Protected>} />
         <Route path="activity" element={<Protected roles={['USER']}><Activity /></Protected>} />
         <Route path="progress" element={<Protected roles={['USER']}><Progress /></Protected>} />
+        <Route path="family" element={<Protected roles={['USER']}><Family /></Protected>} />
         <Route path="meal-plans" element={<Protected roles={['USER']}><MealPlans /></Protected>} />
         <Route path="reports" element={<Protected roles={['USER']}><Reports /></Protected>} />
         <Route path="experts" element={<Protected roles={['USER']}><Experts /></Protected>} />
