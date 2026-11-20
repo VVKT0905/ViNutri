@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { api } from '../../api.js';
 import { AddFoodPanel, QuantityForm } from '../../components/FoodPicker.jsx';
+import MamLogDialog from '../../components/MamLogDialog.jsx';
+import { useAuth } from '../../auth.jsx';
 import { ErrorBox, Loading, MacroRow, Modal, useAsync, useToast } from '../../components/ui.jsx';
 import { addDays, ENTRY_SOURCE_LABEL, fmtDay, fmtNum, MEALS, todayISO } from '../../utils.js';
 
@@ -9,6 +11,9 @@ export default function Diary() {
   const [date, setDate] = useState(todayISO());
   const [adding, setAdding] = useState(null); // mealType
   const [editing, setEditing] = useState(null); // entry
+  const [mamMeal, setMamMeal] = useState(null); // mealType khi ghi cả mâm
+  const { household, acting } = useAuth();
+  const canLogMam = !acting && household?.members.length > 1;
   const day = useAsync(() => api.get(`/diary?date=${date}`), [date]);
 
   const add = async (food, { quantity, unit, source }) => {
@@ -70,7 +75,12 @@ export default function Diary() {
                     <h3>
                       {m.icon} {m.label} <small>· {fmtNum(meal.totals.kcal)} kcal</small>
                     </h3>
-                    <button className="btn soft sm" onClick={() => setAdding(m.code)}>+ Thêm món</button>
+                    <span className="row" style={{ gap: 6 }}>
+                      {canLogMam && household.household?.sharedMeals.includes(m.code) && (
+                        <button className="btn ghost sm" onClick={() => setMamMeal(m.code)} title="Ghi món cả nhà ăn chung, app chia phần cho từng người">Ghi cả mâm</button>
+                      )}
+                      <button className="btn soft sm" onClick={() => setAdding(m.code)}>+ Thêm món</button>
+                    </span>
                   </div>
                   {meal.entries.length === 0 ? (
                     <small className="muted">Chưa có món nào.</small>
@@ -131,6 +141,7 @@ export default function Diary() {
           </div>
         </div>
       )}
+      {mamMeal && <MamLogDialog defaultDate={date} defaultMeal={mamMeal} onClose={() => setMamMeal(null)} onSaved={() => day.reload()} />}
       {adding && (
         <Modal title={`Thêm món – ${MEALS.find((m) => m.code === adding).label}`} onClose={() => setAdding(null)}>
           <AddFoodPanel mealType={adding} onAdd={add} onAddMany={addMany} />
