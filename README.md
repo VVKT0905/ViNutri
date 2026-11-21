@@ -7,12 +7,23 @@
 - **CSDL**: SQLite (module có sẵn `node:sqlite`, không cần cài thêm), tự tạo bảng + dữ liệu mẫu
 - **Tích hợp**: Google Gemini (ảnh món ăn, lời khuyên), Open Food Facts (mã vạch), Jitsi Meet (video call), nền tảng sức khỏe (giả lập qua Adapter)
 
+## Điểm khác biệt: Mâm cơm gia đình
+
+Ứng dụng đếm calo thường giả định mỗi người ăn một đĩa riêng. Gia đình Việt ăn **chung một mâm**, nhưng mỗi người có nhu cầu và bệnh khác nhau.
+
+- **Thành viên gia đình không cần tài khoản** (ông bà, trẻ nhỏ): người quản lý xem và ghi thay qua cơ chế ủy quyền giám hộ (`X-Acting-As`), giống Google Family Link / MyChart proxy.
+- **Thực đơn mâm** (`FamilyPlanner`): chọn một mâm [món mặn, cơm, rau, canh] mà cả nhà ăn được, rồi chia khẩu phần riêng (cơm là cần gạt chính: ông ¾ chén, bố 1¾ chén, con 1¼ chén…). Ai không ăn được món của mâm thì có "phần riêng".
+- **Ghi cả mâm một lần**: nhập món + tổng lượng đã nấu, app chia phần theo nhu cầu năng lượng × khẩu vị, tự loại người không hợp món (gút, tiểu đường, ngày chay) kèm lý do, cho chỉnh tay từng ô rồi ghi vào nhật ký từng người.
+- **Ngày chay theo âm lịch** (thuật toán Hồ Ngọc Đức, UTC+7): mùng 1 & rằm hoặc 4 ngày/tháng; thực đơn, gợi ý bữa và cảnh báo đều biết ngày chay.
+- **Trẻ em từ 2 tuổi**: BMR Schofield (FAO/WHO/UNU), natri theo năng lượng (WHO), vi chất theo IOM, không áp thâm hụt calo.
+- **Dữ liệu demo tự dời theo ngày hiện tại**: hôm nào mở app cũng có "hôm nay" và "7 ngày qua".
+
 ## Chạy trên máy
 
 ```bash
 npm install          # cài cho cả server và client (npm workspaces)
 npm run dev          # API http://localhost:3000, giao diện http://localhost:5173
-npm test             # 16 ca kiểm thử (unit + tích hợp API)
+npm test             # 64 ca kiểm thử (unit + tích hợp API)
 npm run seed         # xóa và tạo lại CSDL + dữ liệu demo
 ```
 
@@ -37,7 +48,7 @@ Khuyến nghị:
 
 | Vai trò | Email | Mật khẩu |
 |---|---|---|
-| Người dùng | demo@vinutri.vn | Demo@1234 |
+| Người dùng (quản lý gia đình 4 người) | demo@vinutri.vn | Demo@1234 |
 | Người dùng (tiểu đường + gút) | hung@vinutri.vn | Demo@1234 |
 | Bác sĩ | bs.lan@vinutri.vn | Expert@123 |
 | Huấn luyện viên | hlv.minh@vinutri.vn | Expert@123 |
@@ -53,7 +64,7 @@ server/src/
   repositories/   truy cập dữ liệu (SQL)
   integrations/   Gemini, Open Food Facts, health adapters
   routes/         REST API
-  db/             schema.sql, seed.js, data/ (146 thực phẩm, 49 công thức, 20 loại vận động)
+  db/             schema.sql (nền) + migrations.js (đánh số phiên bản), seed.js, demoClock.js, data/
 server/test/      kiểm thử
 client/src/       pages/ (user, expert, admin, shared), components/
 ```
