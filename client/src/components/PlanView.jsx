@@ -24,7 +24,7 @@ export default function PlanView({ days, targetKcal, onApplyDay, onRemoveItem, r
               return (
                 <div className="plan-meal" key={m.code}>
                   <small style={{ fontWeight: 600 }}>
-                    {m.icon} {m.label}
+                    {m.label}
                   </small>
                   {items.map((i, idx) => (
                     <div className="row between" key={i.id ?? idx} style={{ fontSize: '0.9rem' }}>

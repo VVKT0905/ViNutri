@@ -4,35 +4,36 @@ import { useAuth } from '../auth.jsx';
 import { api } from '../api.js';
 import { ROLE_LABEL } from '../utils.js';
 import { useToast } from './ui.jsx';
+import Icon, { BrandMark } from './Icon.jsx';
 
 const NAV = {
   USER: [
     { section: 'Hằng ngày' },
-    { to: '/', ico: '🏠', label: 'Tổng quan', end: true },
-    { to: '/diary', ico: '📒', label: 'Nhật ký ăn uống' },
-    { to: '/activity', ico: '🏃', label: 'Vận động' },
+    { to: '/', ico: 'home', label: 'Tổng quan', end: true },
+    { to: '/diary', ico: 'book', label: 'Nhật ký ăn uống' },
+    { to: '/activity', ico: 'activity', label: 'Vận động' },
     { section: 'Kế hoạch & phân tích' },
-    { to: '/family', ico: '🏡', label: 'Mâm cơm gia đình', ownerOnly: true },
-    { to: '/meal-plans', ico: '🍱', label: 'Thực đơn & đi chợ' },
-    { to: '/progress', ico: '📈', label: 'Tiến trình cơ thể' },
-    { to: '/reports', ico: '📊', label: 'Báo cáo' },
+    { to: '/family', ico: 'tray', label: 'Mâm cơm gia đình', ownerOnly: true },
+    { to: '/meal-plans', ico: 'plan', label: 'Thực đơn & đi chợ' },
+    { to: '/progress', ico: 'trend', label: 'Tiến trình cơ thể' },
+    { to: '/reports', ico: 'bars', label: 'Báo cáo' },
     { section: 'Dữ liệu & hỗ trợ' },
-    { to: '/foods', ico: '🥦', label: 'Thực phẩm & công thức' },
-    { to: '/experts', ico: '🩺', label: 'Chuyên gia', selfOnly: true },
-    { to: '/consult', ico: '💬', label: 'Tư vấn & lịch hẹn', selfOnly: true },
-    { to: '/profile', ico: '👤', label: 'Hồ sơ & mục tiêu' },
+    { to: '/foods', ico: 'leaf', label: 'Thực phẩm & công thức' },
+    { to: '/experts', ico: 'doctor', label: 'Chuyên gia', selfOnly: true },
+    { to: '/consult', ico: 'chat', label: 'Tư vấn & lịch hẹn', selfOnly: true },
+    { to: '/profile', ico: 'user', label: 'Hồ sơ & mục tiêu' },
   ],
   EXPERT: [
     { section: 'Cổng chuyên gia' },
-    { to: '/expert', ico: '👥', label: 'Khách hàng', end: true },
-    { to: '/consult', ico: '💬', label: 'Tư vấn & lịch hẹn' },
-    { to: '/foods', ico: '🥦', label: 'Thực phẩm' },
-    { to: '/expert/profile', ico: '🪪', label: 'Hồ sơ chuyên gia' },
+    { to: '/expert', ico: 'users', label: 'Khách hàng', end: true },
+    { to: '/consult', ico: 'chat', label: 'Tư vấn & lịch hẹn' },
+    { to: '/foods', ico: 'leaf', label: 'Thực phẩm' },
+    { to: '/expert/profile', ico: 'user', label: 'Hồ sơ chuyên gia' },
   ],
   ADMIN: [
     { section: 'Quản trị' },
-    { to: '/admin', ico: '🛠️', label: 'Bảng điều khiển', end: true },
-    { to: '/foods', ico: '🥦', label: 'CSDL thực phẩm' },
+    { to: '/admin', ico: 'settings', label: 'Bảng điều khiển', end: true },
+    { to: '/foods', ico: 'leaf', label: 'CSDL thực phẩm' },
   ],
 };
 
@@ -51,7 +52,7 @@ function useWaterReminder(user, acting) {
       if (hm < settings.reminderStart || hm > settings.reminderEnd) return;
       if (Date.now() - lastRef.current < settings.waterIntervalMin * 60000) return;
       lastRef.current = Date.now();
-      const text = '💧 Đến giờ uống nước rồi! Một ly 250 ml nhé.';
+      const text = 'Đến giờ uống nước: một ly 250 ml nhé.';
       toast(text);
       if ('Notification' in window && Notification.permission === 'granted') new Notification('ViNutri', { body: text });
     }, 30000);
@@ -100,7 +101,7 @@ export default function Layout() {
     <div className="shell">
       <aside className={`sidebar ${open ? 'open' : ''}`}>
         <div className="brand">
-          <div className="brand-logo">🌿</div> ViNutri
+          <BrandMark /> ViNutri
         </div>
         {NAV[user.role].filter((n) => !(acting && n.selfOnly)).map((n, i) =>
           n.section ? (
@@ -109,32 +110,32 @@ export default function Layout() {
             </div>
           ) : (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-              <span className="ico">{n.ico}</span> {n.label}
+              <Icon name={n.ico} /> {n.label}
             </NavLink>
           ),
         )}
         <div className="sidebar-foot">
-          <div style={{ color: '#fff', fontWeight: 600 }}>{user.fullName}</div>
-          <div style={{ color: '#7fa08d' }}>{ROLE_LABEL[user.role]}</div>
+          <div className="who-name">{user.fullName}</div>
+          <div className="muted">{ROLE_LABEL[user.role]}</div>
           <button className="btn ghost sm mt" onClick={() => { logout(); nav('/login'); }}>
-            Đăng xuất
+            <Icon name="logout" size={16} /> Đăng xuất
           </button>
         </div>
       </aside>
       <div className="main">
         <header className="topbar">
           <button className="btn ghost icon menu-toggle" onClick={() => setOpen((o) => !o)} aria-label="Menu">
-            ☰
+            <Icon name="menu" />
           </button>
           <div className="muted today-label">
             {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })}
-            {meta?.today?.lunar && <span> · {meta.today.lunar.label} âm lịch</span>}
+            {meta?.today?.lunar && <span>, ngày {meta.today.lunar.label} âm lịch</span>}
           </div>
           {user.role === 'USER' && <MemberSwitcher household={household} acting={acting} setActing={(id) => { setActing(id); if (loc.pathname === '/family') nav('/'); }} />}
           <div className="who">
             {user.role === 'USER' && (
               <button className="btn ghost sm" onClick={() => nav('/?alerts=1')} title="Cảnh báo dinh dưỡng">
-                🔔 {unread > 0 && <span className="badge red">{unread}</span>}
+                <Icon name="bell" size={18} /> {unread > 0 && <span className="badge red">{unread}</span>}
               </button>
             )}
             <div className="avatar">{initials}</div>

@@ -51,7 +51,7 @@ export default function Diary() {
     <>
       <div className="page-head">
         <div>
-          <h1>📒 Nhật ký ăn uống</h1>
+          <h1>Nhật ký ăn uống</h1>
           <p>Ghi lại món ăn theo từng bữa – theo gram, ml hoặc khẩu phần.</p>
         </div>
         <div className="row">
@@ -73,7 +73,7 @@ export default function Diary() {
                 <div className="card" key={m.code}>
                   <div className="card-head">
                     <h3>
-                      {m.icon} {m.label} <small>· {fmtNum(meal.totals.kcal)} kcal</small>
+                      {m.label} <small>· {fmtNum(meal.totals.kcal)} kcal</small>
                     </h3>
                     <span className="row" style={{ gap: 6 }}>
                       {canLogMam && household.household?.sharedMeals.includes(m.code) && (
@@ -99,7 +99,7 @@ export default function Diary() {
                         </small>
                         <b style={{ width: 80, textAlign: 'right' }}>{fmtNum(e.nutrients.kcal)} kcal</b>
                         <button className="btn ghost icon sm" title="Sửa" onClick={() => setEditing(e)}>✎</button>
-                        <button className="btn ghost icon sm" title="Xóa" onClick={() => remove(e.id)}>🗑</button>
+                        <button className="btn ghost icon sm" title="Xóa" onClick={() => remove(e.id)}>Xóa</button>
                       </div>
                     ))
                   )}

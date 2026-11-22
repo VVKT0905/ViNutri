@@ -14,7 +14,7 @@ export default function ExpertHome() {
   if (!verified) {
     return (
       <div className="card">
-        <h2>Hồ sơ chuyên gia đang chờ duyệt ⏳</h2>
+        <h2>Hồ sơ chuyên gia đang chờ duyệt </h2>
         <p>Quản trị viên sẽ kiểm tra chứng chỉ hành nghề <b>{user.expert?.licenseNo}</b> trước khi bạn có thể nhận khách hàng. Trạng thái hiện tại: <b>{user.expert?.verificationStatus === 'REJECTED' ? 'Bị từ chối' : 'Đang chờ'}</b>.</p>
         <Link className="btn ghost" to="/expert/profile">Cập nhật hồ sơ</Link>
       </div>
@@ -25,7 +25,7 @@ export default function ExpertHome() {
     <>
       <div className="page-head">
         <div>
-          <h1>👥 Khách hàng của tôi</h1>
+          <h1>Khách hàng của tôi</h1>
           <p>Theo dõi nhật ký ăn uống và chỉ số của khách hàng/bệnh nhân từ xa.</p>
         </div>
       </div>
@@ -37,7 +37,7 @@ export default function ExpertHome() {
       </div>
       {pending.length > 0 && (
         <div className="card mb">
-          <h3>📨 Yêu cầu kết nối mới</h3>
+          <h3>Yêu cầu kết nối mới</h3>
           {pending.map((c) => (
             <div className="list-item" key={c.id}>
               <div className="grow"><b>{c.other.fullName}</b><div><small>“{c.message}”</small></div></div>
@@ -63,7 +63,7 @@ export default function ExpertHome() {
                     <td className="num">{fmtNum(c.todayKcal)} / {fmtNum(c.targetKcal)} kcal</td>
                     <td>{fmtDate(c.lastLogDate) || '–'}<div><small>{c.loggedDays30}/30 ngày</small></div></td>
                     <td className="num">{c.recentAlerts > 0 ? <span className="badge orange">{c.recentAlerts}</span> : '–'}</td>
-                    <td><Link className="btn soft sm" to={`/expert/clients/${c.id}`}>Theo dõi →</Link></td>
+                    <td><Link className="btn soft sm" to={`/expert/clients/${c.id}`}>Theo dõi</Link></td>
                   </tr>
                 ))}
               </tbody>

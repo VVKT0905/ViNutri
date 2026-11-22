@@ -21,7 +21,7 @@ export default function ExpertProfile() {
   };
   return (
     <>
-      <div className="page-head"><h1>🪪 Hồ sơ chuyên gia</h1></div>
+      <div className="page-head"><h1>Hồ sơ chuyên gia</h1></div>
       <form className="card stack" onSubmit={save} style={{ maxWidth: 720 }}>
         <div className="row">
           <span className="badge purple">{meta?.expertTypes[e.expertType]}</span>

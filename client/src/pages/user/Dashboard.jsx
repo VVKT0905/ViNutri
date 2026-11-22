@@ -5,6 +5,7 @@ import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { AlertItem, Empty, ErrorBox, LimitBar, Loading, MacroRow, Ring, Stat, useAsync, useToast } from '../../components/ui.jsx';
 import { fmtNum, mealLabel, todayISO } from '../../utils.js';
+import Icon from '../../components/Icon.jsx';
 
 export default function Dashboard() {
   const { user, acting } = useAuth();
@@ -39,7 +40,7 @@ export default function Dashboard() {
 
   const addWater = async (ml) => {
     await api.post('/water', { date: today, amountMl: ml });
-    toast(`Đã ghi ${ml} ml nước 💧`);
+    toast(`Đã ghi ${ml} ml nước`);
     day.reload();
   };
   const readAlert = async (id) => {
@@ -94,12 +95,12 @@ export default function Dashboard() {
 
         <div className="card">
           <div className="card-head">
-            <h3>💧 Nước uống</h3>
+            <h3>Nước uống</h3>
             <small>{fmtNum(d.waterMl)} / {fmtNum(t.waterMl)} ml</small>
           </div>
-          <div className="row" style={{ gap: 4, marginBottom: 12 }}>
+          <div className="water-cups" aria-label={`${glasses} trên ${goalGlasses} ly`}>
             {Array.from({ length: Math.max(goalGlasses, glasses) }).map((_, i) => (
-              <span key={i} style={{ fontSize: 22, opacity: i < glasses ? 1 : 0.2 }}>🥛</span>
+              <Icon key={i} name="drop" size={22} className={i < glasses ? '' : 'empty'} />
             ))}
           </div>
           <div className="row">
@@ -116,7 +117,7 @@ export default function Dashboard() {
       <div className="grid g2 mt">
         <div className="card">
           <div className="card-head">
-            <h3>🍽️ Gợi ý bù dinh dưỡng {sugg.data?.meal && `cho ${mealLabel(sugg.data.meal).toLowerCase()}`}</h3>
+            <h3>Gợi ý bù dinh dưỡng {sugg.data?.meal && `cho ${mealLabel(sugg.data.meal).toLowerCase()}`}</h3>
             {sugg.data?.mealKcal > 0 && <span className="badge green">~{sugg.data.mealKcal} kcal</span>}
           </div>
           {sugg.loading ? (
@@ -146,21 +147,21 @@ export default function Dashboard() {
 
         <div className="card" ref={alertsRef}>
           <div className="card-head">
-            <h3>🔔 Cảnh báo dinh dưỡng</h3>
+            <h3>Cảnh báo dinh dưỡng</h3>
             {alerts.data?.unread > 0 && (
               <button className="btn ghost sm" onClick={async () => { await api.post('/alerts/read-all'); alerts.reload(); }}>
                 Đánh dấu đã xem ({alerts.data.unread})
               </button>
             )}
           </div>
-          {alerts.data?.items.length ? alerts.data.items.map((a) => <AlertItem key={a.id} alert={a} onRead={readAlert} />) : <div className="alert SUCCESS">Không có cảnh báo nào. Tuyệt vời! ✅</div>}
+          {alerts.data?.items.length ? alerts.data.items.map((a) => <AlertItem key={a.id} alert={a} onRead={readAlert} />) : <div className="alert SUCCESS">Không có cảnh báo nào. Tuyệt vời! </div>}
         </div>
       </div>
 
       <div className="card mt">
         <div className="card-head">
-          <h3>📅 Năng lượng 7 ngày qua</h3>
-          <Link to="/reports">Xem báo cáo chi tiết →</Link>
+          <h3>Năng lượng 7 ngày qua</h3>
+          <Link to="/reports">Xem báo cáo chi tiết</Link>
         </div>
         {week.data && !week.data.daily.some((x) => x.kcal > 0) && <Empty>Chưa có nhật ký trong 7 ngày qua. Ghi bữa ăn đầu tiên để bắt đầu theo dõi.</Empty>}
         {week.data && week.data.daily.some((x) => x.kcal > 0) && (
@@ -170,8 +171,8 @@ export default function Dashboard() {
               <XAxis dataKey="day" />
               <YAxis />
               <Tooltip formatter={(v) => `${fmtNum(v)} kcal`} />
-              <ReferenceLine y={t.calories} stroke="#c0392b" strokeDasharray="4 3" label={{ value: 'Hạn mức', position: 'insideTopRight', fill: '#c0392b', fontSize: 12 }} />
-              <Bar isAnimationActive={false} dataKey="kcal" name="Năng lượng" fill="#1f7a4d" radius={[6, 6, 0, 0]} />
+              <ReferenceLine y={t.calories} stroke="#a8322d" strokeDasharray="4 3" label={{ value: 'Hạn mức', position: 'insideTopRight', fill: '#a8322d', fontSize: 12 }} />
+              <Bar isAnimationActive={false} dataKey="kcal" name="Năng lượng" fill="#233f8c" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         )}

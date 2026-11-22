@@ -1,8 +1,8 @@
 export const MEALS = [
-  { code: 'BREAKFAST', label: 'Bữa sáng', icon: '🌅' },
-  { code: 'LUNCH', label: 'Bữa trưa', icon: '☀️' },
-  { code: 'SNACK', label: 'Bữa phụ', icon: '🍎' },
-  { code: 'DINNER', label: 'Bữa tối', icon: '🌙' },
+  { code: 'BREAKFAST', label: 'Bữa sáng' },
+  { code: 'LUNCH', label: 'Bữa trưa' },
+  { code: 'SNACK', label: 'Bữa phụ' },
+  { code: 'DINNER', label: 'Bữa tối' },
 ];
 export const mealLabel = (c) => MEALS.find((m) => m.code === c)?.label ?? c;
 

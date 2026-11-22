@@ -51,7 +51,7 @@ function Prescribe({ clientId, onSaved }) {
       <div className="card row" style={{ alignItems: 'end' }}>
         <Field label="Bắt đầu"><input type="date" value={cfg.startDate} onChange={(e) => setCfg({ ...cfg, startDate: e.target.value })} /></Field>
         <Field label="Số ngày"><select value={cfg.days} onChange={(e) => setCfg({ ...cfg, days: e.target.value })}>{[3, 5, 7, 14].map((d) => <option key={d}>{d}</option>)}</select></Field>
-        <button className="btn" onClick={generate}>✨ Tạo bản nháp theo hồ sơ khách hàng</button>
+        <button className="btn" onClick={generate}>Tạo bản nháp theo hồ sơ khách hàng</button>
         <small className="grow">Bản nháp được lập theo bệnh lý, chế độ ăn và hạn mức của khách hàng. Bạn có thể bỏ món hoặc thêm món trước khi gửi.</small>
       </div>
       {draft && (
@@ -61,7 +61,7 @@ function Prescribe({ clientId, onSaved }) {
               <Field label="Tên thực đơn"><input value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
               <Field label="Lời dặn cho khách hàng"><textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="VD: ăn rau trước, hạn chế nước dùng, tái khám sau 2 tuần" /></Field>
             </div>
-            <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={save}>📤 Gửi thực đơn cho khách hàng</button>
+            <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={save}>Gửi thực đơn cho khách hàng</button>
           </div>
           <PlanView
             days={days}
@@ -118,7 +118,7 @@ export default function ClientDetail() {
             {profile.goal.conditions.map((c) => <span key={c} className="badge red" style={{ marginLeft: 4 }}>{meta?.conditions[c]}</span>)}
           </p>
         </div>
-        <button className="btn ghost" onClick={() => api.download(`/expert/clients/${id}/report.pdf`, 'BaoCao.pdf').catch((e) => toast(e.message, 'error'))}>⬇ Báo cáo PDF</button>
+        <button className="btn ghost" onClick={() => api.download(`/expert/clients/${id}/report.pdf`, 'BaoCao.pdf').catch((e) => toast(e.message, 'error'))}>Báo cáo PDF</button>
       </div>
       <div className="grid g4 mb">
         <Stat label="BMI" value={fmtNum(m.bmi, 1)} sub={m.bmiCategory?.label} />
@@ -130,10 +130,10 @@ export default function ClientDetail() {
         value={tab}
         onChange={setTab}
         tabs={[
-          { value: 'overview', label: '📒 Nhật ký & cảnh báo' },
-          { value: 'report', label: '📊 Báo cáo 7 ngày' },
-          { value: 'progress', label: '📈 Tiến trình' },
-          { value: 'prescribe', label: '🩺 Kê thực đơn' },
+          { value: 'overview', label: 'Nhật ký & cảnh báo' },
+          { value: 'report', label: 'Báo cáo 7 ngày' },
+          { value: 'progress', label: 'Tiến trình' },
+          { value: 'prescribe', label: 'Kê thực đơn' },
         ]}
       />
       {tab === 'overview' && (
@@ -149,7 +149,7 @@ export default function ClientDetail() {
             </div>
             {MEALS.map((meal) => (
               <div key={meal.code} className="plan-meal">
-                <b>{meal.icon} {meal.label}</b> <small>· {fmtNum(day.meals[meal.code].totals.kcal)} kcal</small>
+                <b>{meal.label}</b> <small>· {fmtNum(day.meals[meal.code].totals.kcal)} kcal</small>
                 {day.meals[meal.code].entries.map((e) => (
                   <div className="row between" key={e.id}><span>{e.food.name} <small>· {fmtNum(e.grams)} {e.food.unit}</small></span><small>{fmtNum(e.nutrients.kcal)} kcal · Na {fmtNum(e.nutrients.sodium)} mg</small></div>
                 ))}
@@ -168,7 +168,7 @@ export default function ClientDetail() {
             {alerts.length ? alerts.slice(0, 10).map((a) => <AlertItem key={a.id} alert={a} />) : <small>Không có cảnh báo.</small>}
             <h3 className="mt">Thực đơn</h3>
             {plans.map((p) => (
-              <div key={p.id} className="row between"><span>{p.source === 'EXPERT' ? '🩺' : '⚙️'} {p.title}</span><small>{fmtDate(p.startDate)}</small></div>
+              <div key={p.id} className="row between"><span>{p.title} <small>{p.source === 'EXPERT' ? '(chuyên gia kê)' : '(tự động)'}</small></span><small>{fmtDate(p.startDate)}</small></div>
             ))}
           </div>
         </div>

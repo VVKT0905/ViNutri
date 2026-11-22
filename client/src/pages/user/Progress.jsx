@@ -18,8 +18,8 @@ export function ProgressCharts({ items }) {
             <YAxis yAxisId="f" orientation="right" domain={['dataMin - 2', 'dataMax + 2']} />
             <Tooltip />
             <Legend />
-            <Line isAnimationActive={false} yAxisId="w" dataKey="weightKg" name="Cân nặng (kg)" stroke="#1f7a4d" strokeWidth={2.5} connectNulls dot />
-            <Line isAnimationActive={false} yAxisId="f" dataKey="bodyFatPct" name="% mỡ" stroke="#d9822b" strokeWidth={2} connectNulls />
+            <Line isAnimationActive={false} yAxisId="w" dataKey="weightKg" name="Cân nặng (kg)" stroke="#233f8c" strokeWidth={2.5} connectNulls dot />
+            <Line isAnimationActive={false} yAxisId="f" dataKey="bodyFatPct" name="% mỡ" stroke="#8c5a2e" strokeWidth={2} connectNulls />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -32,11 +32,11 @@ export function ProgressCharts({ items }) {
             <YAxis domain={['dataMin - 3', 'dataMax + 3']} />
             <Tooltip />
             <Legend />
-            <Line isAnimationActive={false} dataKey="waistCm" name="Eo" stroke="#2f6fd6" connectNulls strokeWidth={2} />
+            <Line isAnimationActive={false} dataKey="waistCm" name="Eo" stroke="#233f8c" connectNulls strokeWidth={2} />
             <Line isAnimationActive={false} dataKey="hipCm" name="Hông" stroke="#7a4fd6" connectNulls strokeWidth={2} />
             <Line isAnimationActive={false} dataKey="chestCm" name="Ngực" stroke="#d64545" connectNulls />
-            <Line isAnimationActive={false} dataKey="armCm" name="Bắp tay" stroke="#d9a02b" connectNulls />
-            <Line isAnimationActive={false} dataKey="thighCm" name="Đùi" stroke="#19663f" connectNulls />
+            <Line isAnimationActive={false} dataKey="armCm" name="Bắp tay" stroke="#c98e16" connectNulls />
+            <Line isAnimationActive={false} dataKey="thighCm" name="Đùi" stroke="#3e7b3e" connectNulls />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -69,7 +69,7 @@ export default function Progress() {
     <>
       <div className="page-head">
         <div>
-          <h1>📈 Tiến trình cơ thể</h1>
+          <h1>Tiến trình cơ thể</h1>
           <p>Biến động cân nặng, số đo vòng và % mỡ theo thời gian.</p>
         </div>
       </div>
@@ -112,7 +112,7 @@ export default function Progress() {
                     <td className="num">{fmtNum(m.bodyFatPct, 1)}</td>
                     <td className="num">{fmtNum(m.waistCm, 1)}</td>
                     <td className="num">{fmtNum(m.hipCm, 1)}</td>
-                    <td><button className="btn ghost icon sm" onClick={() => remove(m.id)}>🗑</button></td>
+                    <td><button className="btn ghost icon sm" onClick={() => remove(m.id)}>Xóa</button></td>
                   </tr>
                 ))}
               </tbody>

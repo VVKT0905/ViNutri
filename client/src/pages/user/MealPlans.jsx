@@ -39,7 +39,7 @@ function GenerateForm({ onDone, aiAvailable }) {
       <div className="notice">
         Thuật toán lọc món theo <b>chế độ ăn, bệnh lý, món kiêng</b>, chia năng lượng theo bữa rồi chọn tham lam tổ hợp món có điểm phạt thấp nhất. Điểm phạt tính trên độ lệch kcal và macro, việc vượt ngân sách và việc lặp món. Bữa sau tự bù phần thiếu hoặc thừa của bữa trước.
       </div>
-      <button className="btn" disabled={busy}>{busy ? 'Đang lập thực đơn...' : '✨ Lập thực đơn'}</button>
+      <button className="btn" disabled={busy}>{busy ? 'Đang lập thực đơn...' : 'Lập thực đơn'}</button>
     </form>
   );
 }
@@ -121,10 +121,10 @@ export default function MealPlans() {
     <>
       <div className="page-head">
         <div>
-          <h1>🍱 Thực đơn & danh sách đi chợ</h1>
+          <h1>Thực đơn & danh sách đi chợ</h1>
           <p>Thực đơn tuần theo TDEE, macro, chi phí và sở thích; bác sĩ/HLV có thể kê thực đơn trị liệu.</p>
         </div>
-        <button className="btn" onClick={() => setCreating(true)}>✨ Lập thực đơn mới</button>
+        <button className="btn" onClick={() => setCreating(true)}>Lập thực đơn mới</button>
       </div>
       <ErrorBox error={list.error} />
       {list.data?.length === 0 && (
@@ -136,7 +136,7 @@ export default function MealPlans() {
         <div className="chips mb">
           {list.data.map((p) => (
             <button key={p.id} className={`chip ${selected === p.id ? 'on' : ''}`} onClick={() => setSelected(p.id)}>
-              {p.source === 'EXPERT' ? '🩺 ' : ''}
+              {p.source === 'EXPERT' ? 'Chuyên gia kê: ' : ''}
               {p.title}
             </button>
           ))}
@@ -156,18 +156,18 @@ export default function MealPlans() {
               </div>
               <button className="btn danger sm" onClick={remove}>Xóa</button>
             </div>
-            {plan.data.note && <div className="alert INFO">🩺 <div><b>Lời dặn của chuyên gia:</b> {plan.data.note}</div></div>}
+            {plan.data.note && <div className="alert INFO"><div><b>Lời dặn của chuyên gia:</b> {plan.data.note}</div></div>}
             {(plan.data.aiAdvice || plan.data.source === 'AUTO') && (
               <div className="advice">
                 <div className="row between" style={{ marginBottom: 6 }}>
-                  <b>💡 Nhận xét thực đơn</b>
-                  <button className="btn ghost sm" disabled={adviceBusy} onClick={refreshAdvice}>{adviceBusy ? 'Đang viết...' : meta?.aiAvailable ? '✨ Viết lại bằng AI' : 'Cập nhật'}</button>
+                  <b>Nhận xét thực đơn</b>
+                  <button className="btn ghost sm" disabled={adviceBusy} onClick={refreshAdvice}>{adviceBusy ? 'Đang viết...' : meta?.aiAvailable ? 'Viết lại bằng AI' : 'Cập nhật'}</button>
                 </div>
                 {adviceBusy ? <span className="muted">AI đang đọc thực đơn và viết nhận xét (thường mất 10–15 giây)…</span> : plan.data.aiAdvice || 'Chưa có nhận xét.'}
               </div>
             )}
           </div>
-          <Tabs value={tab} onChange={setTab} tabs={[{ value: 'menu', label: '📋 Thực đơn theo ngày' }, { value: 'grocery', label: '🛒 Danh sách đi chợ' }]} />
+          <Tabs value={tab} onChange={setTab} tabs={[{ value: 'menu', label: 'Thực đơn theo ngày' }, { value: 'grocery', label: 'Danh sách đi chợ' }]} />
           {tab === 'menu' ? <PlanView days={plan.data.days} targetKcal={plan.data.targetKcal} onApplyDay={applyDay} /> : <Grocery planId={plan.data.id} />}
         </>
       )}

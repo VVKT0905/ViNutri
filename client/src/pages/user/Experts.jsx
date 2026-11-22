@@ -36,10 +36,10 @@ export default function Experts() {
     <>
       <div className="page-head">
         <div>
-          <h1>🩺 Kết nối chuyên gia</h1>
+          <h1>Kết nối chuyên gia</h1>
           <p>Bác sĩ, chuyên gia dinh dưỡng, huấn luyện viên đã được xác minh. Họ chỉ xem được dữ liệu sau khi bạn kết nối, và bạn có thể hủy bất cứ lúc nào.</p>
         </div>
-        <Link className="btn ghost" to="/consult">💬 Tư vấn & lịch hẹn</Link>
+        <Link className="btn ghost" to="/consult">Tư vấn & lịch hẹn</Link>
       </div>
       <div className="card mb">
         <h2>Kết nối của tôi</h2>
@@ -71,7 +71,7 @@ export default function Experts() {
               </div>
               <div><b>Chuyên môn:</b> {e.expert.specialty}</div>
               <small className="muted">{e.expert.bio}</small>
-              <small>Chứng chỉ: {e.expert.licenseNo} ✅</small>
+              <small>Chứng chỉ hành nghề {e.expert.licenseNo}</small>
               {e.connection ? <span className="badge green" style={{ alignSelf: 'flex-start' }}>{STATUS_LABEL[e.connection]}</span> : <button className="btn" onClick={() => setAsking(e)}>Gửi yêu cầu kết nối</button>}
             </div>
           ))}

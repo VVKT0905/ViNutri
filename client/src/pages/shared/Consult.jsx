@@ -98,7 +98,7 @@ function Appointments({ connection, items, reload }) {
       {mine.map((a) => (
         <div className="list-item" key={a.id}>
           <div className="grow">
-            <b>🎥 {fmtDateTime(a.scheduledAt)}</b> <small>· {a.durationMin} phút</small> <span className={`badge ${a.status === 'CONFIRMED' ? 'green' : a.status === 'REQUESTED' ? 'orange' : ''}`}>{STATUS_LABEL[a.status]}</span>
+            <b>{fmtDateTime(a.scheduledAt)}</b> <small>· {a.durationMin} phút</small> <span className={`badge ${a.status === 'CONFIRMED' ? 'green' : a.status === 'REQUESTED' ? 'orange' : ''}`}>{STATUS_LABEL[a.status]}</span>
             {a.note && <div><small>{a.note}</small></div>}
           </div>
           {a.status === 'CONFIRMED' && a.meetingUrl && <a className="btn sm" href={a.meetingUrl} target="_blank" rel="noreferrer">Vào phòng họp</a>}
@@ -146,13 +146,13 @@ export default function Consult() {
     <>
       <div className="page-head">
         <div>
-          <h1>💬 Tư vấn & lịch hẹn</h1>
+          <h1>Tư vấn & lịch hẹn</h1>
           <p>Nhắn tin trực tiếp và đặt lịch tư vấn video call (Jitsi Meet) giữa người dùng và chuyên gia.</p>
         </div>
       </div>
       <ErrorBox error={conns.error} />
       {conns.loading ? <Loading /> : conns.data.length === 0 ? (
-        <div className="card"><Empty>Chưa có kết nối nào. {user.role === 'USER' && <Link to="/experts">Tìm chuyên gia →</Link>}</Empty></div>
+        <div className="card"><Empty>Chưa có kết nối nào. {user.role === 'USER' && <Link to="/experts">Tìm chuyên gia</Link>}</Empty></div>
       ) : (
         <div className="grid g3">
           <div className="card">
@@ -184,7 +184,7 @@ export default function Consult() {
                 <div className="card">
                   <div className="card-head">
                     <h3>Trò chuyện với {current.other.fullName}</h3>
-                    {user.role === 'EXPERT' && current.status === 'ACCEPTED' && <Link className="btn ghost sm" to={`/expert/clients/${current.other.id}`}>Hồ sơ khách hàng →</Link>}
+                    {user.role === 'EXPERT' && current.status === 'ACCEPTED' && <Link className="btn ghost sm" to={`/expert/clients/${current.other.id}`}>Hồ sơ khách hàng</Link>}
                   </div>
                   <ChatBox connection={current} />
                 </div>

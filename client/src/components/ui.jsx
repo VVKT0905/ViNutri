@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { fmtNum } from '../utils.js';
+import Icon from './Icon.jsx';
 
 // ===== Toast =====
 const ToastCtx = createContext(() => {});
@@ -51,7 +52,11 @@ export function Loading({ text = 'Đang tải...' }) {
 
 export function ErrorBox({ error }) {
   if (!error) return null;
-  return <div className="alert DANGER">⚠️ {error.message || String(error)}</div>;
+  return (
+    <div className="alert DANGER">
+      <Icon name="alert" size={18} /> {error.message || String(error)}
+    </div>
+  );
 }
 
 export function Empty({ children }) {
@@ -118,12 +123,12 @@ export function Ring({ value, max, size = 168, stroke = 14, label = 'kcal' }) {
   return (
     <div className="ring-wrap" style={{ width: size, height: size }}>
       <svg width={size} height={size}>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="#edf0f2" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="#e9ede8" strokeWidth={stroke} fill="none" />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={over ? 'var(--red)' : 'var(--green)'}
+          stroke={over ? 'var(--red)' : 'var(--primary)'}
           strokeWidth={stroke}
           fill="none"
           strokeDasharray={c}
@@ -187,10 +192,10 @@ export function Tabs({ tabs, value, onChange }) {
 }
 
 export function AlertItem({ alert, onRead }) {
-  const icon = { EXCESS: '⚠️', DEFICIENCY: '🩺', CONDITION: '❗', FASTING: '⏰' }[alert.type] || 'ℹ️';
+  const icon = { EXCESS: 'alert', DEFICIENCY: 'info', CONDITION: 'alert', FASTING: 'moon' }[alert.type] || 'info';
   return (
     <div className={`alert ${alert.severity}`} style={{ opacity: alert.isRead ? 0.65 : 1 }}>
-      <span>{icon}</span>
+      <Icon name={icon} size={18} />
       <div className="grow">
         <div>{alert.message}</div>
         <small>{alert.alertDate.split('-').reverse().join('/')}</small>

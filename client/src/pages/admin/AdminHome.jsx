@@ -86,10 +86,10 @@ export default function AdminHome() {
     <>
       <div className="page-head">
         <div>
-          <h1>🛠️ Bảng điều khiển quản trị</h1>
+          <h1>Bảng điều khiển quản trị</h1>
           <p>Quản lý tài khoản, duyệt chuyên gia và cơ sở dữ liệu thực phẩm.</p>
         </div>
-        <Link className="btn" to="/foods">🥦 Quản lý thực phẩm</Link>
+        <Link className="btn" to="/foods">Quản lý thực phẩm</Link>
       </div>
       {s.data && (
         <div className="grid g4 mb">
@@ -99,7 +99,7 @@ export default function AdminHome() {
           <Stat label="Lượt ghi nhật ký 7 ngày" value={s.data.diaryEntries7d} sub={`${s.data.connections} kết nối chuyên gia`} />
         </div>
       )}
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'experts', label: '🩺 Duyệt chuyên gia' }, { value: 'users', label: '👤 Tài khoản' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'experts', label: 'Duyệt chuyên gia' }, { value: 'users', label: 'Tài khoản' }]} />
       {tab === 'experts' ? <ExpertsTab /> : <UsersTab />}
     </>
   );

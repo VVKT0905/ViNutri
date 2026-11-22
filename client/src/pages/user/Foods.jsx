@@ -117,7 +117,7 @@ function RecipeBuilder({ initial, onDone }) {
                 <td>{i.food.name}</td>
                 <td className="num"><input type="number" style={{ width: 90 }} value={i.grams} onChange={(e) => setIngs(ings.map((x, j) => (j === idx ? { ...x, grams: e.target.value } : x)))} /></td>
                 <td className="num">{fmtNum((i.food.nutrients.kcal * i.grams) / 100)}</td>
-                <td><button type="button" className="btn ghost icon sm" onClick={() => setIngs(ings.filter((_, j) => j !== idx))}>🗑</button></td>
+                <td><button type="button" className="btn ghost icon sm" onClick={() => setIngs(ings.filter((_, j) => j !== idx))}>Xóa</button></td>
               </tr>
             ))}
           </tbody>
@@ -192,7 +192,7 @@ function FoodDetail({ id, meta, user, onEdit, onDeleted }) {
       {canEdit && (
         <div className="row">
           <button className="btn ghost" onClick={() => onEdit(f)}>✎ Sửa</button>
-          <button className="btn danger" onClick={remove}>🗑 Xóa</button>
+          <button className="btn danger" onClick={remove}>Xóa</button>
         </div>
       )}
     </div>
@@ -220,7 +220,7 @@ export default function Foods() {
     <>
       <div className="page-head">
         <div>
-          <h1>🥦 {user.role === 'ADMIN' ? 'Quản lý CSDL thực phẩm' : 'Thực phẩm & công thức'}</h1>
+          <h1>{user.role === 'ADMIN' ? 'Quản lý CSDL thực phẩm' : 'Thực phẩm & công thức'}</h1>
           <p>Tra cứu calo, macro và vi chất; {user.role === 'ADMIN' ? 'thêm/sửa thực phẩm hệ thống.' : 'tự thêm thực phẩm hoặc tạo công thức riêng.'}</p>
         </div>
         <div className="row">

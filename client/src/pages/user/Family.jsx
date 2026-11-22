@@ -29,7 +29,7 @@ export default function Family() {
         <div>
           <h1>Mâm cơm gia đình</h1>
           <p>
-            {household.household?.name ?? 'Gia đình của bạn'} · {household.members.length} người · ăn chung{' '}
+            {household.household?.name ?? 'Gia đình của bạn'}, {household.members.length} người, ăn chung{' '}
             {(household.household?.sharedMeals ?? ['DINNER']).map((m) => MEALS.find((x) => x.code === m)?.label.toLowerCase()).join(', ')}
           </p>
         </div>

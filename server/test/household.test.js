@@ -259,6 +259,8 @@ test('Thực đơn gia đình: 3 ngày, bữa tối là mâm chung có ngày âm
   assert.equal(dinner.shared, true);
   assert.ok(dinner.dishes.length >= 3);
   assert.ok(dinner.dishes.every((d) => d.totalGrams === sum(d.shares.map((s) => s.grams))));
+  assert.equal(dinner.dishes.filter((d) => d.slot === 'STAPLE').length, 1, 'mâm có đúng một nồi cơm');
+  assert.ok(dinner.dishes.every((d) => ['STAPLE', 'PROTEIN', 'VEG', 'SOUP', 'OTHER'].includes(d.slot)));
   assert.ok(plan.days[0].totals.every((t) => t.kcal > 0 && t.pct > 70 && t.pct < 130), JSON.stringify(plan.days[0].totals));
   const list = await call('GET', '/household/plans', { token: tokens.me });
   assert.ok(list.data.some((p) => p.id === plan.id));

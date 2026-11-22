@@ -189,12 +189,12 @@ export function BarcodeScanner({ onFound }) {
     <div className="stack">
       <div className="row">
         {!scanning ? (
-          <button type="button" className="btn" onClick={startCamera}>📷 Quét bằng camera</button>
+          <button type="button" className="btn" onClick={startCamera}>Quét bằng camera</button>
         ) : (
           <button type="button" className="btn danger" onClick={stop}>Dừng quét</button>
         )}
         <label className="btn ghost">
-          🖼️ Chụp/tải ảnh mã vạch
+          Chụp/tải ảnh mã vạch
           <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => fromImage(e.target.files?.[0])} />
         </label>
       </div>
@@ -239,7 +239,7 @@ export function PhotoRecognizer({ onConfirm }) {
   return (
     <div className="stack">
       <label className="btn" style={{ alignSelf: 'flex-start' }}>
-        📸 Chụp / chọn ảnh bữa ăn
+        Chụp / chọn ảnh bữa ăn
         <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => analyze(e.target.files?.[0])} />
       </label>
       {preview && <img src={preview} alt="Bữa ăn" className="preview-img" />}
@@ -247,7 +247,7 @@ export function PhotoRecognizer({ onConfirm }) {
       {error && <div className="alert DANGER">{error}</div>}
       {result && (
         <>
-          {result.mode === 'gemini' ? <div className="alert SUCCESS">✨ Nhận diện bởi Google Gemini. {result.note}</div> : <div className="alert WARNING">{result.warning || result.note}</div>}
+          {result.mode === 'gemini' ? <div className="alert SUCCESS">Nhận diện bởi Google Gemini. {result.note}</div> : <div className="alert WARNING">{result.warning || result.note}</div>}
           {rows.length === 0 && <Empty>Không nhận diện được món ăn nào.</Empty>}
           {rows.map((r, i) => (
             <div key={i} className="list-item">
@@ -257,7 +257,7 @@ export function PhotoRecognizer({ onConfirm }) {
                 <small>
                   {r.food ? (
                     <>
-                      → {r.food.name} {r.isNew && <span className="badge purple">AI ước tính</span>} {r.matchScore != null && <span className="badge">khớp {Math.round(r.matchScore * 100)}%</span>}
+                      Khớp với: {r.food.name} {r.isNew && <span className="badge purple">AI ước tính</span>} {r.matchScore != null && <span className="badge">khớp {Math.round(r.matchScore * 100)}%</span>}
                     </>
                   ) : (
                     'Không có trong CSDL – hãy tìm thủ công'
@@ -302,9 +302,9 @@ export function AddFoodPanel({ onAdd, onAddMany, mealType }) {
         value={tab}
         onChange={setTab}
         tabs={[
-          { value: 'search', label: '🔎 Tìm kiếm' },
+          { value: 'search', label: 'Tìm kiếm' },
           { value: 'barcode', label: '▥ Quét mã vạch' },
-          { value: 'photo', label: '📸 Ảnh AI' },
+          { value: 'photo', label: 'Ảnh AI' },
         ]}
       />
       {tab === 'search' && <FoodSearch mealType={mealType} onSelect={(f) => { setSource('MANUAL'); setFood(f); }} />}

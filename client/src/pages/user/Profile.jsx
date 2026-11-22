@@ -204,7 +204,7 @@ function SettingsForm({ settings, onSaved }) {
       </div>
       {perm !== 'granted' && perm !== 'unsupported' && (
         <button type="button" className="btn ghost" style={{ alignSelf: 'flex-start' }} onClick={() => Notification.requestPermission().then(setPerm)}>
-          🔔 Cho phép thông báo trên trình duyệt
+          Cho phép thông báo trên trình duyệt
         </button>
       )}
       <label className="check"><input type="checkbox" checked={f.countExerciseKcal} onChange={(e) => setF({ ...f, countExerciseKcal: e.target.checked })} /> Cộng calo đốt khi tập vào ngân sách năng lượng</label>
@@ -225,7 +225,7 @@ export default function Profile() {
     <>
       <div className="page-head">
         <div>
-          <h1>👤 Hồ sơ & mục tiêu</h1>
+          <h1>Hồ sơ & mục tiêu</h1>
           <p>Chỉ số sinh học được tính tự động từ thông tin của bạn.</p>
         </div>
       </div>

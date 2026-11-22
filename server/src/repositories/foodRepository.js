@@ -147,6 +147,13 @@ export const FoodRepository = {
   },
 
   /** Tất cả công thức (kèm nguyên liệu) mà người dùng được dùng – nguồn cho thuật toán thực đơn. */
+  /** Vai trò món trong bữa (PROTEIN/VEG/SOUP/ONE_DISH/SNACK) của các công thức: Map foodId -> role. */
+  recipeRoles(foodIds) {
+    if (!foodIds.length) return new Map();
+    const rows = q.all(`SELECT food_id, role FROM recipes WHERE food_id IN (${foodIds.map(() => '?').join(',')})`, ...foodIds);
+    return new Map(rows.map((r) => [r.food_id, r.role]));
+  },
+
   plannableRecipes(userId) {
     // món công khai + món riêng của người dùng + (nếu là thành viên phụ thuộc) món riêng của người quản lý
     const rows = q.all(

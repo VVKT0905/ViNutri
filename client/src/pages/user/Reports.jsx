@@ -9,9 +9,9 @@ export function ReportBody({ r }) {
   const daily = r.daily.map((d) => ({ ...d, day: fmtDate(d.date).slice(0, 5) }));
   const hasData = daily.some((d) => d.kcal > 0);
   const macro = [
-    { name: 'Đạm', value: r.macroBalance.actual.protein, color: '#2f6fd6' },
-    { name: 'Tinh bột', value: r.macroBalance.actual.carbs, color: '#d9a02b' },
-    { name: 'Béo', value: r.macroBalance.actual.fat, color: '#d9822b' },
+    { name: 'Đạm', value: r.macroBalance.actual.protein, color: '#233f8c' },
+    { name: 'Tinh bột', value: r.macroBalance.actual.carbs, color: '#c98e16' },
+    { name: 'Béo', value: r.macroBalance.actual.fat, color: '#8c5a2e' },
   ];
   return (
     <>
@@ -23,7 +23,7 @@ export function ReportBody({ r }) {
       </div>
       {r.deficiencies.length > 0 && (
         <div className="alert DANGER">
-          🩺 <div><b>Cảnh báo thiếu hụt kéo dài:</b> {r.deficiencies.map((d) => `${d.label} (${d.pct}% nhu cầu)`).join(', ')}. Nên bổ sung thực phẩm giàu các chất này hoặc hỏi ý kiến chuyên gia.</div>
+          <div><b>Cảnh báo thiếu hụt kéo dài:</b> {r.deficiencies.map((d) => `${d.label} (${d.pct}% nhu cầu)`).join(', ')}. Nên bổ sung thực phẩm giàu các chất này hoặc hỏi ý kiến chuyên gia.</div>
         </div>
       )}
       <div className="grid g3">
@@ -40,8 +40,8 @@ export function ReportBody({ r }) {
               <YAxis />
               <Tooltip />
               <Legend />
-              {t && <ReferenceLine y={t.calories} stroke="#c0392b" strokeDasharray="4 3" />}
-              <Bar isAnimationActive={false} dataKey="kcal" name="kcal" fill="#1f7a4d" radius={[5, 5, 0, 0]} />
+              {t && <ReferenceLine y={t.calories} stroke="#a8322d" strokeDasharray="4 3" />}
+              <Bar isAnimationActive={false} dataKey="kcal" name="kcal" fill="#233f8c" radius={[5, 5, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
           <ResponsiveContainer width="100%" height={200}>
@@ -51,10 +51,10 @@ export function ReportBody({ r }) {
               <YAxis />
               <Tooltip />
               <Legend />
-              <Line isAnimationActive={false} dataKey="protein" name="Đạm (g)" stroke="#2f6fd6" strokeWidth={2} />
-              <Line isAnimationActive={false} dataKey="carbs" name="Tinh bột (g)" stroke="#d9a02b" strokeWidth={2} />
-              <Line isAnimationActive={false} dataKey="fat" name="Béo (g)" stroke="#d9822b" strokeWidth={2} />
-              <Line isAnimationActive={false} dataKey="fiber" name="Xơ (g)" stroke="#19663f" strokeWidth={2} />
+              <Line isAnimationActive={false} dataKey="protein" name="Đạm (g)" stroke="#233f8c" strokeWidth={2} />
+              <Line isAnimationActive={false} dataKey="carbs" name="Tinh bột (g)" stroke="#c98e16" strokeWidth={2} />
+              <Line isAnimationActive={false} dataKey="fat" name="Béo (g)" stroke="#8c5a2e" strokeWidth={2} />
+              <Line isAnimationActive={false} dataKey="fiber" name="Xơ (g)" stroke="#3e7b3e" strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
           </>
@@ -76,7 +76,7 @@ export function ReportBody({ r }) {
           <h3 className="mt">Phân bổ theo bữa</h3>
           {MEALS.map((m) => (
             <div className="row between" key={m.code}>
-              <span>{m.icon} {m.label}</span>
+              <span>{m.label}</span>
               <b>{r.mealDistribution[m.code]}%</b>
             </div>
           ))}
@@ -130,12 +130,12 @@ export default function Reports() {
     <>
       <div className="page-head">
         <div>
-          <h1>📊 Báo cáo & phân tích dinh dưỡng</h1>
+          <h1>Báo cáo & phân tích dinh dưỡng</h1>
           <p>Xu hướng tiêu thụ, cân bằng vi chất; xuất PDF/Excel để gửi bác sĩ hoặc huấn luyện viên.</p>
         </div>
         <div className="row">
-          <button className="btn ghost" onClick={() => download('pdf')}>⬇ PDF</button>
-          <button className="btn ghost" onClick={() => download('xlsx')}>⬇ Excel</button>
+          <button className="btn ghost" onClick={() => download('pdf')}>Tải PDF</button>
+          <button className="btn ghost" onClick={() => download('xlsx')}>Tải Excel</button>
         </div>
       </div>
       <div className="card mb row">

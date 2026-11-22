@@ -4,7 +4,6 @@ import { api } from '../../api.js';
 import { ErrorBox, Field, Loading, Stat, useAsync, useToast } from '../../components/ui.jsx';
 import { fmtDate, fmtDateTime, fmtNum, todayISO } from '../../utils.js';
 
-const PROVIDER_ICON = { APPLE_HEALTH: '', GOOGLE_HEALTH_CONNECT: '🟢', FITBIT: '⌚', GARMIN: '🧭' };
 
 export default function Activity() {
   const toast = useToast();
@@ -51,7 +50,7 @@ export default function Activity() {
     <>
       <div className="page-head">
         <div>
-          <h1>🏃 Vận động & thiết bị sức khỏe</h1>
+          <h1>Vận động & thiết bị sức khỏe</h1>
           <p>Calo đốt cháy = MET × 3,5 × cân nặng (kg) ÷ 200 × số phút.</p>
         </div>
       </div>
@@ -84,7 +83,6 @@ export default function Activity() {
           <div className="notice mb">Kết nối Apple Health, Google Health Connect, Fitbit, Garmin qua lớp Adapter. Bản demo dùng <b>dữ liệu giả lập</b>, vì API thật cần ứng dụng di động hoặc tài khoản đối tác.</div>
           {conns.loading ? <Loading /> : conns.data?.map((c) => (
             <div className="list-item" key={c.provider}>
-              <span style={{ fontSize: 22 }}>{PROVIDER_ICON[c.provider]}</span>
               <div className="grow">
                 <b>{c.name}</b> {c.simulated && <span className="badge orange">giả lập</span>}
                 <div><small>{c.status === 'CONNECTED' ? `Đã kết nối · đồng bộ lúc ${fmtDateTime(c.lastSyncAt)}` : 'Chưa kết nối'}</small></div>
@@ -113,7 +111,7 @@ export default function Activity() {
               <YAxis yAxisId="r" orientation="right" domain={[40, 120]} />
               <Tooltip />
               <Legend />
-              <Bar isAnimationActive={false} yAxisId="l" dataKey="steps" name="Bước chân" fill="#1f7a4d" radius={[6, 6, 0, 0]} />
+              <Bar isAnimationActive={false} yAxisId="l" dataKey="steps" name="Bước chân" fill="#233f8c" radius={[6, 6, 0, 0]} />
               <Line isAnimationActive={false} yAxisId="r" dataKey="avgHeartRate" name="Nhịp tim TB" stroke="#d64545" strokeWidth={2} />
             </ComposedChart>
           </ResponsiveContainer>
@@ -135,7 +133,7 @@ export default function Activity() {
                 <td className="num">{fmtNum(w.durationMin)}</td>
                 <td className="num">{fmtNum(w.caloriesBurned)}</td>
                 <td><span className="badge">{w.source === 'HEALTH_SYNC' ? 'Đồng bộ' : 'Nhập tay'}</span></td>
-                <td><button className="btn ghost icon sm" onClick={() => remove(w.id)}>🗑</button></td>
+                <td><button className="btn ghost icon sm" onClick={() => remove(w.id)}>Xóa</button></td>
               </tr>
             ))}
           </tbody>

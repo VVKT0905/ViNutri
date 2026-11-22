@@ -74,6 +74,9 @@ export const FamilyPlanService = {
     const { household, members } = HouseholdService.members(owner);
     const inPlan = members.filter((m) => plan.items.some((i) => i.memberId === m.user.id));
     const info = inPlan.map((m) => ({ id: m.user.id, fullName: m.user.fullName, relation: m.relation, targetKcal: m.ctx.target?.calories ?? null }));
+    const roles = FoodRepository.recipeRoles([...new Set(plan.items.map((i) => i.food.id))]);
+    // vị trí món trên mâm: cơm/tinh bột ở giữa, món mặn, rau, canh quanh mâm
+    const slotOf = (food) => (food.category === 'Ngũ cốc & tinh bột' ? 'STAPLE' : ['PROTEIN', 'VEG', 'SOUP'].includes(roles.get(food.id)) ? roles.get(food.id) : 'OTHER');
     const days = dateRange(plan.startDate, plan.endDate).map((date) => {
       const dayItems = plan.items.filter((i) => i.planDate === date);
       const meals = MEAL_ORDER.filter((mt) => dayItems.some((i) => i.mealType === mt)).map((mealType) => {
@@ -86,6 +89,7 @@ export const FamilyPlanService = {
         }
         const dishes = [...groups.values()].map(({ food, list }) => ({
           food: foodBrief(food),
+          slot: slotOf(food),
           totalGrams: list.reduce((s, i) => s + Math.round(i.grams), 0),
           priceVnd: list.reduce((s, i) => s + food.priceFor(i.grams), 0),
           shares: list.map((i) => ({ memberId: i.memberId, grams: Math.round(i.grams), kcal: Math.round(food.nutrientsFor(i.grams).kcal) })),

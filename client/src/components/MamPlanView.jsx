@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import MamTray from './MamTray.jsx';
 import { fmtNum, fmtVnd, mealLabel, todayISO } from '../utils.js';
 
 const QUARTERS = ['', '¼', '½', '¾'];
@@ -20,10 +21,70 @@ const shortName = (m) => `${m.relation === 'Tôi' ? 'Tôi' : m.relation}`;
 const weekday = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('vi-VN', { weekday: 'short' });
 const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
+const mealKcalOf = (meal, memberId) =>
+  meal.dishes.reduce((s, d) => s + (d.shares.find((x) => x.memberId === memberId)?.kcal ?? 0), 0) + meal.extras.filter((e) => e.memberId === memberId).reduce((s, e) => s + e.kcal, 0);
+
+/** Hình mâm + chú giải phần ăn của người đang chọn. */
+function TrayFigure({ meal, members, byId, seat, setSeat }) {
+  const dishes = [
+    ...meal.dishes.map((d) => ({ id: d.food.id, name: d.food.name, role: d.slot === 'OTHER' ? 'PROTEIN' : d.slot, totalGrams: d.totalGrams, food: d.food, shares: Object.fromEntries(d.shares.map((x) => [x.memberId, x.grams])) })),
+    ...meal.extras.map((e, i) => ({ id: `x${i}`, name: e.food.name, role: 'EXTRA', totalGrams: e.grams, food: e.food, shares: { [e.memberId]: e.grams } })),
+  ];
+  const seats = members.map((m) => ({ id: m.id, label: m.relation, initial: m.fullName.trim().split(/s+/).slice(-1)[0][0] }));
+  const who = seat != null ? byId[seat] : null;
+  return (
+    <div className="mam-figure">
+      <MamTray dishes={dishes} members={seats} selected={seat} onSelect={setSeat} fmt={(dish, g) => portionLabel(dish.food, g)} title={`Mâm ${mealLabel(meal.mealType).toLowerCase()}`} />
+      <div className="mam-legend">
+        {who ? (
+          <>
+            <div className="who">
+              Phần của {who.relation.toLowerCase()} {who.fullName}
+            </div>
+            <dl>
+              {dishes
+                .filter((d) => d.shares[who.id])
+                .map((d) => (
+                  <div key={d.id} style={{ display: 'contents' }}>
+                    <dt>
+                      {d.name} {d.role === 'EXTRA' && <span className="tag rieng">phần riêng</span>}
+                    </dt>
+                    <dd>{portionLabel(d.food, d.shares[who.id])}</dd>
+                  </div>
+                ))}
+              <dt>
+                <b>Năng lượng bữa này</b>
+              </dt>
+              <dd>{fmtNum(mealKcalOf(meal, who.id))} kcal</dd>
+            </dl>
+            {dishes.some((d) => !d.shares[who.id]) && (
+              <small className="muted">Không ăn: {dishes.filter((d) => !d.shares[who.id]).map((d) => d.name).join(', ')}.</small>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="who">Cả nhà ăn chung một mâm</div>
+            <p className="muted" style={{ margin: 0 }}>Bấm vào chỗ ngồi của từng người để xem phần ăn của họ trên từng đĩa.</p>
+            <dl>
+              {members.map((m) => (
+                <div key={m.id} style={{ display: 'contents' }}>
+                  <dt>{m.relation}</dt>
+                  <dd>{fmtNum(mealKcalOf(meal, m.id))} kcal</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** Thực đơn gia đình: chọn ngày (kèm âm lịch) → mâm chung (món × thành viên) + bữa riêng của từng người. */
 export default function MamPlanView({ plan, onLogMeal, busyMeal }) {
   const today = todayISO();
   const [date, setDate] = useState(() => (plan.days.some((d) => d.date === today) ? today : plan.days[0]?.date));
+  const [seat, setSeat] = useState(null);
   const day = plan.days.find((d) => d.date === date) ?? plan.days[0];
   const members = plan.members;
   const byId = useMemo(() => Object.fromEntries(members.map((m) => [m.id, m])), [members]);
@@ -64,6 +125,7 @@ export default function MamPlanView({ plan, onLogMeal, busyMeal }) {
               </button>
             )}
           </div>
+          <TrayFigure meal={meal} members={members} byId={byId} seat={seat} setSeat={setSeat} />
           <div className="table-wrap">
             <table className="mam-table">
               <thead>
