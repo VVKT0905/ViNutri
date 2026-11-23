@@ -10,7 +10,7 @@ import Icon from '../../components/Icon.jsx';
 export default function Dashboard() {
   const { user, acting } = useAuth();
   const person = acting ? acting.fullName : user.fullName;
-  const firstName = person.trim().split(/s+/).slice(-1)[0];
+  const firstName = person.trim().split(/\s+/).slice(-1)[0];
   const toast = useToast();
   const [params] = useSearchParams();
   const alertsRef = useRef(null);

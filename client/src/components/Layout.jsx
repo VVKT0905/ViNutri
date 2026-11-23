@@ -60,7 +60,7 @@ function useWaterReminder(user, acting) {
   }, [user, acting, toast]);
 }
 
-const initialOf = (name) => name.trim().split(/s+/).slice(-1)[0]?.[0] ?? '?';
+const initialOf = (name) => name.trim().split(/\s+/).slice(-1)[0]?.[0] ?? '?';
 
 /** Thanh chọn người: chính mình + các thành viên gia đình (ủy quyền giám hộ). */
 function MemberSwitcher({ household, acting, setActing }) {

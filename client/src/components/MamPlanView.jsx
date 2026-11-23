@@ -30,7 +30,7 @@ function TrayFigure({ meal, members, byId, seat, setSeat }) {
     ...meal.dishes.map((d) => ({ id: d.food.id, name: d.food.name, role: d.slot === 'OTHER' ? 'PROTEIN' : d.slot, totalGrams: d.totalGrams, food: d.food, shares: Object.fromEntries(d.shares.map((x) => [x.memberId, x.grams])) })),
     ...meal.extras.map((e, i) => ({ id: `x${i}`, name: e.food.name, role: 'EXTRA', totalGrams: e.grams, food: e.food, shares: { [e.memberId]: e.grams } })),
   ];
-  const seats = members.map((m) => ({ id: m.id, label: m.relation, initial: m.fullName.trim().split(/s+/).slice(-1)[0][0] }));
+  const seats = members.map((m) => ({ id: m.id, label: m.relation, initial: m.fullName.trim().split(/\s+/).slice(-1)[0][0] }));
   const who = seat != null ? byId[seat] : null;
   return (
     <div className="mam-figure">
