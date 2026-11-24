@@ -65,3 +65,26 @@ test('demoClock: bảng có UNIQUE theo ngày (cảnh báo, chỉ số sức kh�
   const maxMetric = q.get('SELECT MAX(metric_date) AS d FROM health_metrics').d;
   assert.ok(maxMetric >= addDays(today, 4) || maxMetric === null);
 });
+
+test('demoClock: dời ngày xong dựng lại khối gia đình demo => ông không có món mặn vào ngày chay (thực đơn & nhật ký)', async () => {
+  const { rebuildDemoFamily } = await import('../src/db/seed.js');
+  const { solarToLunar } = await import('../src/domain/LunarCalendar.js');
+  const later = addDays(today, 11); // dời thêm cho chắc chắn lệch pha âm lịch
+  DemoClock.rollForward(later);
+  rebuildDemoFamily(later);
+  const gp = q.get("SELECT id FROM users WHERE full_name = 'Lê Văn Phúc'").id;
+  const isChayDay = (d) => [1, 15].includes(solarToLunar(d).day);
+  const planned = q.all('SELECT i.plan_date AS d, i.food_id AS fid FROM family_plan_items i WHERE i.member_id = ?', gp);
+  const logged = q.all('SELECT d.log_date AS d, f.id AS fid FROM diary_entries d JOIN foods f ON f.id = d.food_id WHERE d.user_id = ?', gp);
+  const { FoodRepository: FR } = await import('../src/repositories/foodRepository.js');
+  const badPlan = planned.filter((p) => isChayDay(p.d) && !FR.findById(p.fid).isChay());
+  const badLog = logged.filter((l) => isChayDay(l.d) && !FR.findById(l.fid).isChay());
+  assert.ok(planned.some((p) => isChayDay(p.d)) || logged.some((l) => isChayDay(l.d)), 'khoảng dữ liệu phải có ít nhất một ngày chay');
+  assert.deepEqual(badPlan.map((p) => `${p.d} #${p.fid}`), []);
+  assert.deepEqual(badLog.map((l) => l.d), []);
+  // tiêu đề thực đơn khớp ngày mới
+  const plan = q.get('SELECT title, start_date FROM family_plans ORDER BY id DESC LIMIT 1');
+  assert.ok(plan.title.includes(plan.start_date.split('-').reverse().join('/')), plan.title);
+  // chỉ còn đúng một thực đơn gia đình demo
+  assert.equal(q.get('SELECT COUNT(*) AS n FROM family_plans').n, 1);
+});

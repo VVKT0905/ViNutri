@@ -123,6 +123,11 @@ const FAMILY = [
 function seedFamily(anh, today) {
   HouseholdService.update(anh, { name: 'Nhà chị Minh Anh', sharedMeals: ['DINNER'], dailyBudgetVnd: 320000 });
   for (const m of FAMILY) HouseholdService.addMember(anh, { ...m, dietType: 'NORMAL', excludedKeywords: [] });
+  seedFamilyHistory(anh, today);
+}
+
+/** 14 ngày nhật ký (bữa tối ghi cả mâm) + thực đơn gia đình 14 ngày, tính theo ngày `today`. */
+function seedFamilyHistory(anh, today) {
   const { members } = HouseholdService.members(anh);
   const household = HouseholdRepository.findByOwner(anh.id);
   const rand = seededRandom(hashString('family'));
@@ -241,6 +246,29 @@ async function seedDemoData() {
 
   // Mốc thời gian của dữ liệu demo: khi hôm nay > mốc, DemoClock dời dữ liệu cho khớp ngày hiện tại
   DemoClock.markAnchor(today);
+}
+
+/**
+ * Dựng lại khối dữ liệu gia đình demo cho ngày `today` (gọi sau khi DemoClock dời ngày).
+ * Dời ngày dương lịch không dời được ngày ÂM lịch: thực đơn/nhật ký cũ của người ăn chay sẽ lệch khỏi
+ * mùng 1, rằm. Vì vậy nhật ký, nước uống, cảnh báo, mâm cơm và thực đơn của cả nhà được sinh lại theo lịch âm mới.
+ */
+export function rebuildDemoFamily(today = todayISO()) {
+  const anh = UserRepository.findByEmail('demo@vinutri.vn');
+  const household = anh && HouseholdRepository.findByOwner(anh.id);
+  if (!household) return false;
+  const ids = HouseholdRepository.members(household.id).map((m) => m.userId);
+  const marks = ids.map(() => '?').join(',');
+  transaction(() => {
+    q.run('DELETE FROM family_plans WHERE household_id = ?', household.id);
+    q.run('DELETE FROM family_meals WHERE household_id = ?', household.id);
+    q.run(`DELETE FROM diary_entries WHERE user_id IN (${marks})`, ...ids);
+    q.run(`DELETE FROM water_logs WHERE user_id IN (${marks})`, ...ids);
+    q.run(`DELETE FROM nutrition_alerts WHERE user_id IN (${marks})`, ...ids);
+  });
+  seedFamilyHistory(anh, today);
+  q.run(`UPDATE nutrition_alerts SET is_read = 1 WHERE alert_date < ? AND user_id IN (${marks})`, today, ...ids);
+  return true;
 }
 
 export async function seedIfEmpty() {

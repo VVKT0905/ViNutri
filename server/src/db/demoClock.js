@@ -96,6 +96,9 @@ export const DemoClock = {
           db.exec(`UPDATE ${t.table} SET ${sets} WHERE ${t.where}`);
         }
       }
+      // tiêu đề kiểu "Thực đơn 7 ngày từ 13/11/2026" phải khớp ngày mới
+      db.exec(`UPDATE meal_plans SET title = 'Thực đơn ' || CAST(julianday(end_date) - julianday(start_date) + 1 AS INTEGER) || ' ngày từ ' || strftime('%d/%m/%Y', start_date)
+               WHERE user_id IN (SELECT id FROM demo_ids) AND source = 'AUTO' AND title LIKE 'Thực đơn % ngày từ %'`);
       db.exec('DELETE FROM demo_ids');
     });
     this.markAnchor(today);
@@ -103,12 +106,19 @@ export const DemoClock = {
   },
 };
 
-/** Gọi khi khởi động và định kỳ: an toàn khi chưa có dữ liệu demo. */
-export function rollDemoData() {
+/**
+ * Gọi khi khởi động và định kỳ: an toàn khi chưa có dữ liệu demo.
+ * @param {{onShift?: (today:string) => void}} opts  việc cần làm thêm sau khi dời (vd dựng lại dữ liệu phụ thuộc âm lịch)
+ */
+export function rollDemoData({ onShift } = {}) {
   getDb();
   if (process.env.SEED_DEMO === 'false') return 0;
   DemoClock.ensureAnchor();
-  const n = DemoClock.rollForward();
-  if (n > 0) console.log(`[ViNutri] Dữ liệu demo đã dời thêm ${n} ngày cho khớp hôm nay.`);
+  const today = todayISO();
+  const n = DemoClock.rollForward(today);
+  if (n > 0) {
+    onShift?.(today);
+    console.log(`[ViNutri] Dữ liệu demo đã dời thêm ${n} ngày cho khớp hôm nay.`);
+  }
   return n;
 }

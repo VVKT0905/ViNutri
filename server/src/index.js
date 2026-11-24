@@ -1,16 +1,17 @@
 import { config } from './config.js';
 import { getDb } from './db/database.js';
-import { seedIfEmpty } from './db/seed.js';
+import { rebuildDemoFamily, seedIfEmpty } from './db/seed.js';
 import { rollDemoData } from './db/demoClock.js';
 import { createApp } from './app.js';
 
 getDb();
 await seedIfEmpty();
-rollDemoData();
+const rollOpts = { onShift: (today) => rebuildDemoFamily(today) };
+rollDemoData(rollOpts);
 // Qua nửa đêm khi server vẫn chạy: kiểm tra mỗi giờ để dữ liệu demo luôn có "hôm nay"
 setInterval(() => {
   try {
-    rollDemoData();
+    rollDemoData(rollOpts);
   } catch (err) {
     console.error('[ViNutri] Không dời được dữ liệu demo:', err.message);
   }
