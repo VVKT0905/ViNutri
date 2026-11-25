@@ -7,6 +7,9 @@ import { badRequest, check, forbidden, notFound } from '../utils/common.js';
 import { transaction as dbTransaction } from '../db/database.js';
 
 const MAX_MEMBERS = 10;
+const BODY_KEYS = ['gender', 'birthDate', 'heightCm', 'weightKg', 'bodyFatPct', 'activityLevel'];
+const GOAL_KEYS = ['goalType', 'targetWeightKg', 'weeklyRateKg', 'conditions', 'dietType', 'eatingStart', 'eatingEnd', 'excludedKeywords', 'dailyBudgetVnd', 'vegetarianDays'];
+const pick = (obj, keys) => Object.fromEntries(keys.filter((k) => obj[k] !== undefined).map((k) => [k, obj[k]]));
 
 /** Chỉ người dùng thật (không phải chuyên gia/quản trị, không phải thành viên phụ thuộc) mới quản lý gia đình. */
 function assertOwner(user) {
@@ -91,7 +94,7 @@ export const HouseholdService = {
     const fullName = check.string(data.fullName ?? user.fullName, 'Họ tên', { min: 2, max: 100 });
     const relation = check.string(data.relation, 'Quan hệ', { min: 1, max: 30 });
     dbTransaction(() => {
-      this.saveProfile(user, data);
+      this.saveProfile(user, data, { merge: true });
       UserRepository.updateName(user.id, fullName);
       HouseholdRepository.setRelation(household.id, user.id, relation);
     });
@@ -127,7 +130,17 @@ export const HouseholdService = {
     return { household, user: UserRepository.findById(memberId), relation: row.relation };
   },
 
-  saveProfile(user, data) {
+  /**
+   * Lưu chỉ số + mục tiêu của thành viên. merge = true (khi sửa): giữ nguyên các trường form không gửi
+   * (cân nặng mục tiêu, tốc độ, ngân sách, khung giờ ăn, % mỡ...).
+   */
+  saveProfile(user, data, { merge = false } = {}) {
+    if (merge) {
+      const { body, goal } = ProfileService.getContext(user.id);
+      ProfileService.updateBody(user.id, { ...body.toJSON(), ...pick(data, BODY_KEYS) }, { minAge: 2 });
+      ProfileService.updateGoal(user.id, { ...goal.toJSON(), ...pick(data, GOAL_KEYS) });
+      return;
+    }
     ProfileService.updateBody(user.id, data, { minAge: 2 });
     ProfileService.updateGoal(user.id, {
       goalType: data.goalType ?? 'MAINTAIN',

@@ -33,13 +33,16 @@ export const ProfileService = {
       userId,
       gender: check.oneOf(data.gender, 'Giới tính', ['MALE', 'FEMALE']),
       birthDate,
-      heightCm: check.number(data.heightCm, 'Chiều cao (cm)', { min: 80, max: 250 }),
-      weightKg: check.number(data.weightKg, 'Cân nặng (kg)', { min: 20, max: 350 }),
+      heightCm: check.number(data.heightCm, 'Chiều cao (cm)', { min: 60, max: 250 }),
+      weightKg: check.number(data.weightKg, 'Cân nặng (kg)', { min: 8, max: 350 }),
       bodyFatPct: check.number(data.bodyFatPct, 'Tỷ lệ mỡ (%)', { min: 3, max: 70, optional: true }),
       activityLevel: check.oneOf(data.activityLevel, 'Mức độ vận động', Object.keys(ActivityLevel)),
     });
     const age = profile.getAge(today);
     if (age < minAge || age > 100) throw badRequest(`Ứng dụng hỗ trợ người dùng từ ${minAge} đến 100 tuổi`);
+    // Ngưỡng tối thiểu theo tuổi: trẻ nhỏ 2–5 tuổi chỉ 12–18 kg; người lớn dưới 20 kg / 80 cm là nhập sai
+    if (!profile.isChild(today) && profile.weightKg < 20) throw badRequest('Cân nặng (kg) không hợp lệ (20 – 350)');
+    if (!profile.isChild(today) && profile.heightCm < 80) throw badRequest('Chiều cao (cm) không hợp lệ (80 – 250)');
 
     const previous = ProfileRepository.getBody(userId);
     ProfileRepository.saveBody(profile);

@@ -290,3 +290,34 @@ test('Seed: nhà chị Minh Anh có 4 người, 14 mâm tối đã ghi, tối ă
   const plan = await call('GET', `/household/plans/${plans.data[0].id}`, { token: demo });
   assert.equal(plan.data.days.length, 14);
 });
+
+test('Gia đình: thêm được trẻ 2–5 tuổi theo cân nặng chuẩn WHO (12–18 kg)', async () => {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()).split('-');
+  for (const [age, weightKg, heightCm] of [[2, 12.5, 87], [3, 14.3, 96], [5, 18.3, 110]]) {
+    const birthDate = `${Number(y) - age}-${m}-${d}`;
+    const r = await call('POST', '/household/members', { token: tokens.me, body: { ...KID, fullName: `Bé ${age} tuổi`, relation: 'Cháu', birthDate, weightKg, heightCm } });
+    assert.equal(r.status, 201, `${age} tuổi: ${JSON.stringify(r.data)}`);
+    assert.ok(r.data.targetKcal > 700 && r.data.targetKcal < 1600, `${age} tuổi: ${r.data.targetKcal} kcal`);
+    await call('DELETE', `/household/members/${r.data.id}`, { token: tokens.me });
+  }
+  // người lớn vẫn bị chặn cân nặng phi lý
+  const bad = await call('POST', '/household/members', { token: tokens.me, body: { ...GRANDPA, weightKg: 9 } });
+  assert.equal(bad.status, 400);
+});
+
+test('Gia đình: sửa tên/quan hệ thành viên không làm mất mục tiêu đã đặt (cân mục tiêu, tốc độ, ngân sách, % mỡ)', async () => {
+  const prof = await call('GET', '/profile', { token: tokens.me, actAs: ids.grandpa });
+  await call('PUT', '/profile/goal', { token: tokens.me, actAs: ids.grandpa, body: { ...prof.data.goal, goalType: 'LOSE_WEIGHT', targetWeightKg: 62, weeklyRateKg: 0.25, dailyBudgetVnd: 90000 } });
+  await call('PUT', '/profile/body', { token: tokens.me, actAs: ids.grandpa, body: { ...prof.data.body, bodyFatPct: 24 } });
+  const h = await call('GET', '/household', { token: tokens.me });
+  const gp = h.data.members.find((x) => x.id === ids.grandpa);
+  // form chỉ gửi những trường nó có
+  const r = await call('PUT', `/household/members/${ids.grandpa}`, { token: tokens.me, body: { ...gp, fullName: 'Lê Văn Phúc', relation: 'Bố chồng' } });
+  assert.equal(r.status, 200);
+  const after = await call('GET', '/profile', { token: tokens.me, actAs: ids.grandpa });
+  assert.equal(after.data.goal.targetWeightKg, 62);
+  assert.equal(after.data.goal.weeklyRateKg, 0.25);
+  assert.equal(after.data.goal.dailyBudgetVnd, 90000);
+  assert.equal(after.data.body.bodyFatPct, 24);
+  assert.equal(after.data.goal.vegetarianDays, 'TWO');
+});
