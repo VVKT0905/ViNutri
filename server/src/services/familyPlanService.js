@@ -1,7 +1,7 @@
 import { MealPlan, MealPlanItem } from '../domain/MealPlan.js';
 import { MEAL_TYPES } from '../domain/enums.js';
 import { formatLunar, solarToLunar } from '../domain/LunarCalendar.js';
-import { FamilyPlanRepository } from '../repositories/familyRepository.js';
+import { FamilyMealRepository, FamilyPlanRepository } from '../repositories/familyRepository.js';
 import { FoodRepository } from '../repositories/foodRepository.js';
 import { HouseholdRepository } from '../repositories/householdRepository.js';
 import { UserRepository } from '../repositories/userRepository.js';
@@ -11,7 +11,7 @@ import { MealPlanService } from './mealPlanService.js';
 import { HouseholdService } from './householdService.js';
 import { DiaryService } from './diaryService.js';
 import { FamilyMealService, foodBrief } from './familyMealService.js';
-import { addDays, badRequest, check, dateRange, forbidden, hashString, notFound, seededRandom, todayISO } from '../utils/common.js';
+import { addDays, badRequest, check, conflict, dateRange, forbidden, hashString, notFound, seededRandom, todayISO } from '../utils/common.js';
 
 const portion = (food, grams) => ({ food: foodBrief(food), grams: Math.round(grams), kcal: Math.round(food.nutrientsFor(grams).kcal), priceVnd: food.priceFor(grams) });
 
@@ -151,6 +151,9 @@ export const FamilyPlanService = {
     if (!items.length) throw badRequest('Bữa này không có trong thực đơn');
     if (items.some((i) => i.shared)) {
       const household = HouseholdRepository.findByOwner(owner.id);
+      if (FamilyMealRepository.listByDate(household.id, date).some((m) => m.mealType === mealType && m.familyPlanId === plan.id)) {
+        throw conflict('Mâm này đã được ghi vào nhật ký. Hoàn tác trước nếu muốn ghi lại.');
+      }
       const dishes = [...new Map(items.map((i) => [i.food.id, { food: i.food }])).values()];
       const shares = items.map((i) => ({ memberId: i.memberId, foodId: i.food.id, grams: Math.round(i.grams) }));
       return FamilyMealService.save(owner, { household, date, mealType, dishes }, shares, plan.id);

@@ -17,23 +17,32 @@ export const tokenStore = {
   },
 };
 
-/** Thành viên gia đình đang được xem/ghi thay (ủy quyền giám hộ). null = chính mình. */
+/**
+ * Thành viên gia đình đang được xem/ghi thay (ủy quyền giám hộ). null = chính mình.
+ * Lưu theo TỪNG TAB (sessionStorage) để hai tab không ghi nhầm hồ sơ của nhau.
+ */
 const ACTING_KEY = 'vinutri_acting';
 export const actingStore = {
   get: () => {
     try {
-      return localStorage.getItem(ACTING_KEY);
+      return sessionStorage.getItem(ACTING_KEY);
     } catch {
       return null;
     }
   },
   set: (id) => {
     try {
-      id ? localStorage.setItem(ACTING_KEY, String(id)) : localStorage.removeItem(ACTING_KEY);
+      id ? sessionStorage.setItem(ACTING_KEY, String(id)) : sessionStorage.removeItem(ACTING_KEY);
     } catch {
       /* bỏ qua */
     }
   },
+};
+
+/** Header X-Acting-As chỉ được đặt sau khi AuthProvider đã đối chiếu id với danh sách thành viên. */
+let actingHeader = null;
+export const setActingHeader = (id) => {
+  actingHeader = id ? String(id) : null;
 };
 
 export class ApiError extends Error {
@@ -51,8 +60,7 @@ async function request(method, path, body, { raw = false } = {}) {
   const headers = {};
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
-  const acting = actingStore.get();
-  if (acting) headers['X-Acting-As'] = acting;
+  if (actingHeader) headers['X-Acting-As'] = actingHeader;
   let payload;
   if (body instanceof FormData) payload = body;
   else if (body !== undefined) {

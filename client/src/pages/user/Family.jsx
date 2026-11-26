@@ -184,6 +184,7 @@ function GroceryTab({ planId }) {
 function MembersTab({ household, refresh }) {
   const toast = useToast();
   const [editing, setEditing] = useState(null); // null | 'new' | member
+  const [deleting, setDeleting] = useState(null); // member chờ xác nhận xóa
   const [busy, setBusy] = useState(false);
   const submit = async (data) => {
     setBusy(true);
@@ -200,9 +201,17 @@ function MembersTab({ household, refresh }) {
     }
   };
   const remove = async (m) => {
-    await api.del(`/household/members/${m.id}`);
-    await refresh();
-    toast(`Đã xóa ${m.fullName} khỏi gia đình`);
+    setBusy(true);
+    try {
+      await api.del(`/household/members/${m.id}`);
+      await refresh();
+      toast(`Đã xóa ${m.fullName} khỏi gia đình`);
+      setDeleting(null);
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <div className="card">
@@ -228,13 +237,26 @@ function MembersTab({ household, refresh }) {
             {!m.isSelf && (
               <>
                 <button className="btn ghost sm" onClick={() => setEditing(m)}>Sửa</button>
-                <button className="btn danger sm" onClick={() => remove(m)}>Xóa</button>
+                <button className="btn danger sm" onClick={() => setDeleting(m)}>Xóa</button>
               </>
             )}
           </div>
         </div>
       ))}
       <small className="muted">Hồ sơ của bạn sửa ở trang "Hồ sơ & mục tiêu". Xóa thành viên sẽ xóa luôn nhật ký của người đó.</small>
+      {deleting && (
+        <Modal title="Xóa thành viên khỏi gia đình?" onClose={() => setDeleting(null)} width={480}>
+          <div className="stack">
+            <p style={{ margin: 0 }}>
+              Xóa <b>{deleting.relation} {deleting.fullName}</b> sẽ xóa luôn hồ sơ, nhật ký ăn uống và cảnh báo của người này. Không khôi phục được.
+            </p>
+            <div className="row">
+              <button className="btn danger" disabled={busy} onClick={() => remove(deleting)}>Xóa hẳn</button>
+              <button className="btn ghost" onClick={() => setDeleting(null)}>Giữ lại</button>
+            </div>
+          </div>
+        </Modal>
+      )}
       {editing && (
         <Modal title={editing === 'new' ? 'Thêm thành viên gia đình' : `Sửa hồ sơ – ${editing.fullName}`} onClose={() => setEditing(null)} width={760}>
           <MemberForm member={editing === 'new' ? null : editing} onSubmit={submit} busy={busy} />

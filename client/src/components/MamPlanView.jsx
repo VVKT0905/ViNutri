@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import MamTray from './MamTray.jsx';
+import { api } from '../api.js';
+import { useAsync, useToast } from './ui.jsx';
 import { fmtNum, fmtVnd, mealLabel, todayISO } from '../utils.js';
 
 const QUARTERS = ['', '¼', '½', '¾'];
@@ -85,6 +87,19 @@ export default function MamPlanView({ plan, onLogMeal, busyMeal }) {
   const today = todayISO();
   const [date, setDate] = useState(() => (plan.days.some((d) => d.date === today) ? today : plan.days[0]?.date));
   const [seat, setSeat] = useState(null);
+  const [ver, setVer] = useState(0);
+  const toast = useToast();
+  const shownDate = (plan.days.find((d) => d.date === date) ?? plan.days[0])?.date;
+  const logged = useAsync(() => (shownDate ? api.get(`/household/meals?date=${shownDate}`) : Promise.resolve([])), [shownDate, ver]);
+  const undo = async (id) => {
+    try {
+      await api.del(`/household/meals/${id}`);
+      toast('Đã hoàn tác: mâm này không còn trong nhật ký của cả nhà');
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+    setVer((v) => v + 1);
+  };
   const day = plan.days.find((d) => d.date === date) ?? plan.days[0];
   const members = plan.members;
   const byId = useMemo(() => Object.fromEntries(members.map((m) => [m.id, m])), [members]);
@@ -119,11 +134,31 @@ export default function MamPlanView({ plan, onLogMeal, busyMeal }) {
                 {meal.dishes.length} món chung{meal.extras.length ? ` · ${meal.extras.length} phần riêng` : ''} · khoảng {fmtVnd(meal.dishes.reduce((s, d) => s + d.priceVnd, 0) + meal.extras.reduce((s, e) => s + e.priceVnd, 0))}
               </small>
             </div>
-            {onLogMeal && (
-              <button className="btn soft sm" disabled={busyMeal === `${day.date}:${meal.mealType}`} onClick={() => onLogMeal(day.date, meal.mealType)}>
-                Ghi mâm này vào nhật ký cả nhà
-              </button>
-            )}
+            {(() => {
+              const done = logged.data?.find((m) => m.mealType === meal.mealType && m.familyPlanId === plan.id);
+              if (done) {
+                return (
+                  <span className="row" style={{ gap: 8 }}>
+                    <span className="badge green">Đã ghi vào nhật ký cả nhà</span>
+                    <button className="btn ghost sm" onClick={() => undo(done.id)}>Hoàn tác</button>
+                  </span>
+                );
+              }
+              return (
+                onLogMeal && (
+                  <button
+                    className="btn soft sm"
+                    disabled={busyMeal === `${day.date}:${meal.mealType}` || logged.loading}
+                    onClick={async () => {
+                      await onLogMeal(day.date, meal.mealType);
+                      setVer((v) => v + 1);
+                    }}
+                  >
+                    Ghi mâm này vào nhật ký cả nhà
+                  </button>
+                )
+              );
+            })()}
           </div>
           <TrayFigure meal={meal} members={members} byId={byId} seat={seat} setSeat={setSeat} />
           <div className="table-wrap">

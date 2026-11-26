@@ -321,3 +321,16 @@ test('Gia đình: sửa tên/quan hệ thành viên không làm mất mục tiê
   assert.equal(after.data.body.bodyFatPct, 24);
   assert.equal(after.data.goal.vegetarianDays, 'TWO');
 });
+
+test('Thực đơn gia đình: ghi cùng một mâm hai lần bị từ chối (409); hoàn tác rồi ghi lại được', async () => {
+  const gen = await call('POST', '/household/plans/generate', { token: tokens.me, body: { startDate: '2026-04-01', days: 1 } });
+  const first = await call('POST', `/household/plans/${gen.data.id}/log`, { token: tokens.me, body: { date: '2026-04-01', mealType: 'DINNER' } });
+  assert.equal(first.status, 201);
+  const again = await call('POST', `/household/plans/${gen.data.id}/log`, { token: tokens.me, body: { date: '2026-04-01', mealType: 'DINNER' } });
+  assert.equal(again.status, 409);
+  const logged = await call('GET', '/household/meals?date=2026-04-01', { token: tokens.me });
+  assert.equal(logged.data.length, 1);
+  assert.equal(logged.data[0].familyPlanId, gen.data.id);
+  assert.equal((await call('DELETE', `/household/meals/${first.data.id}`, { token: tokens.me })).status, 204);
+  assert.equal((await call('POST', `/household/plans/${gen.data.id}/log`, { token: tokens.me, body: { date: '2026-04-01', mealType: 'DINNER' } })).status, 201);
+});
