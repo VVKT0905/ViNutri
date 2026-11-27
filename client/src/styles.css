@@ -74,11 +74,12 @@ code { background: var(--line-soft); padding: 1px 5px; border-radius: 5px; font-
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
 .page-head h1 { margin: 0 0 4px; }
 .page-head p { margin: 0; color: var(--muted); max-width: 70ch; }
-.menu-toggle { display: none; }
+.btn.menu-toggle { display: none; }
 
 /* ===== Khối nội dung ===== */
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
 .card + .card { margin-top: 16px; }
+.grid > .card + .card { margin-top: 0; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .card-head h2, .card-head h3 { margin: 0; }
 .grid { display: grid; gap: 16px; }
@@ -265,7 +266,7 @@ td.num, th.num { text-align: right; }
   .shell { grid-template-columns: 1fr; }
   .sidebar { position: fixed; inset: 0 25% 0 0; z-index: 50; transform: translateX(-105%); transition: transform 0.2s; background: #fff; }
   .sidebar.open { transform: none; box-shadow: 0 0 40px rgba(20, 28, 40, 0.2); }
-  .menu-toggle { display: inline-flex; }
+  .btn.menu-toggle { display: inline-flex; }
   .content { padding: 18px 16px 40px; }
   .topbar { padding: 10px 16px; }
   .g2, .g3, .g4 { grid-template-columns: 1fr; }

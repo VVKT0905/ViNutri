@@ -191,7 +191,7 @@ function FoodDetail({ id, meta, user, onEdit, onDeleted }) {
       )}
       {canEdit && (
         <div className="row">
-          <button className="btn ghost" onClick={() => onEdit(f)}>✎ Sửa</button>
+          <button className="btn ghost" onClick={() => onEdit(f)}>Sửa</button>
           <button className="btn danger" onClick={remove}>Xóa</button>
         </div>
       )}

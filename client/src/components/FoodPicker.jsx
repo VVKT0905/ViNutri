@@ -303,7 +303,7 @@ export function AddFoodPanel({ onAdd, onAddMany, mealType }) {
         onChange={setTab}
         tabs={[
           { value: 'search', label: 'Tìm kiếm' },
-          { value: 'barcode', label: '▥ Quét mã vạch' },
+          { value: 'barcode', label: 'Quét mã vạch' },
           { value: 'photo', label: 'Ảnh AI' },
         ]}
       />

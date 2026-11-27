@@ -98,7 +98,7 @@ export default function Diary() {
                           Đ {fmtNum(e.nutrients.protein)} · TB {fmtNum(e.nutrients.carbs)} · B {fmtNum(e.nutrients.fat)}
                         </small>
                         <b style={{ width: 80, textAlign: 'right' }}>{fmtNum(e.nutrients.kcal)} kcal</b>
-                        <button className="btn ghost icon sm" title="Sửa" onClick={() => setEditing(e)}>✎</button>
+                        <button className="btn ghost icon sm" title="Sửa" onClick={() => setEditing(e)}>Sửa</button>
                         <button className="btn ghost icon sm" title="Xóa" onClick={() => remove(e.id)}>Xóa</button>
                       </div>
                     ))

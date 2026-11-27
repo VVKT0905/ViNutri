@@ -47,7 +47,7 @@ export default function PlanView({ days, targetKcal, onApplyDay, onRemoveItem, r
             {renderDayExtra?.(d)}
             {onApplyDay && (
               <button className="btn soft sm mt" onClick={() => onApplyDay(d.date)}>
-                ✓ Ghi ngày này vào nhật ký
+                Ghi ngày này vào nhật ký
               </button>
             )}
           </div>
