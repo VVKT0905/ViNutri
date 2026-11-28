@@ -87,7 +87,6 @@ export default function AdminHome() {
       <div className="page-head">
         <div>
           <h1>Bảng điều khiển quản trị</h1>
-          <p>Quản lý tài khoản, duyệt chuyên gia và cơ sở dữ liệu thực phẩm.</p>
         </div>
         <Link className="btn" to="/foods">Quản lý thực phẩm</Link>
       </div>

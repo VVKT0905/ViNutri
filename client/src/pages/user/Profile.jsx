@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
-import { ErrorBox, Field, Loading, Stat, useAsync, useToast } from '../../components/ui.jsx';
+import { ErrorBox, Field, Loading, Stat, TabbedPage, useAsync, useToast } from '../../components/ui.jsx';
 import { fmtNum, VEGETARIAN_DAYS } from '../../utils.js';
 
 function BodyForm({ body, meta, onSaved }) {
@@ -22,7 +22,7 @@ function BodyForm({ body, meta, onSaved }) {
   };
   return (
     <form className="card stack" onSubmit={save}>
-      <h2>1. Chỉ số cơ thể</h2>
+      <h2>Chỉ số cơ thể</h2>
       <div className="grid g3">
         <Field label="Giới tính">
           <select value={f.gender} onChange={set('gender')}>
@@ -76,7 +76,7 @@ function GoalForm({ goal, meta, onSaved }) {
   };
   return (
     <form className="card stack" onSubmit={save}>
-      <h2>2. Mục tiêu & chế độ ăn</h2>
+      <h2>Mục tiêu & chế độ ăn</h2>
       <div className="grid g3">
         <Field label="Mục tiêu">
           <select value={f.goalType} onChange={set('goalType')}>
@@ -160,7 +160,7 @@ function TargetForm({ target, recommended, onSaved }) {
   return (
     <form className="card stack" onSubmit={save}>
       <div className="card-head">
-        <h2>3. Hạn mức Macro / Micro mỗi ngày</h2>
+        <h2>Hạn mức mỗi ngày</h2>
         <span className={`badge ${target.isCustom ? 'orange' : 'green'}`}>{target.isCustom ? 'Tùy chỉnh' : 'Đề xuất tự động'}</span>
       </div>
       <div className="row">
@@ -195,7 +195,7 @@ function SettingsForm({ settings, onSaved }) {
   };
   return (
     <form className="card stack" onSubmit={save}>
-      <h2>4. Nhắc nhở & cài đặt</h2>
+      <h2>Nhắc nhở & cài đặt</h2>
       <label className="check"><input type="checkbox" checked={f.waterReminderEnabled} onChange={(e) => setF({ ...f, waterReminderEnabled: e.target.checked })} /> Nhắc uống nước định kỳ</label>
       <div className="grid g3">
         <Field label="Mỗi (phút)"><input type="number" min="15" max="240" value={f.waterIntervalMin} onChange={(e) => setF({ ...f, waterIntervalMin: e.target.value })} /></Field>
@@ -215,20 +215,14 @@ function SettingsForm({ settings, onSaved }) {
 }
 
 export default function Profile() {
-  const { meta } = useAuth();
+  const { meta, acting } = useAuth();
   const p = useAsync(() => api.get('/profile'), []);
   if (p.loading || !meta) return <Loading />;
   if (p.error) return <ErrorBox error={p.error} />;
   const { body, goal, target, settings, recommended } = p.data;
   const m = body.metrics;
-  return (
+  const basics = () => (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Hồ sơ & mục tiêu</h1>
-          <p>Chỉ số sinh học được tính tự động từ thông tin của bạn.</p>
-        </div>
-      </div>
       {body.isComplete && (
         <div className="grid g4 mb">
           <Stat label="BMI" value={fmtNum(m.bmi, 1)} sub={`${m.bmiCategory?.label} · lý tưởng ${m.idealWeight?.min}–${m.idealWeight?.max} kg`} />
@@ -240,9 +234,18 @@ export default function Profile() {
       <div className="stack">
         <BodyForm body={body} meta={meta} onSaved={p.setData} />
         <GoalForm goal={goal} meta={meta} onSaved={p.setData} />
-        {target && <TargetForm target={target} recommended={recommended} onSaved={p.setData} />}
-        <SettingsForm settings={settings} onSaved={(s) => p.setData({ ...p.data, settings: s })} />
       </div>
     </>
+  );
+  return (
+    <TabbedPage
+      title={acting ? `Hồ sơ của ${acting.relation.toLowerCase()} ${acting.fullName}` : 'Hồ sơ'}
+      keepMounted
+      tabs={[
+        { value: 'body', label: 'Cơ thể & mục tiêu', render: basics },
+        ...(target ? [{ value: 'targets', label: 'Hạn mức', render: () => <TargetForm target={target} recommended={recommended} onSaved={p.setData} /> }] : []),
+        { value: 'settings', label: 'Nhắc nhở & cài đặt', render: () => <SettingsForm settings={settings} onSaved={(s) => p.setData({ ...p.data, settings: s })} /> },
+      ]}
+    />
   );
 }

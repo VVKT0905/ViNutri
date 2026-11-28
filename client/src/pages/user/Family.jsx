@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import MamPlanView from '../../components/MamPlanView.jsx';
@@ -11,7 +12,8 @@ const GOAL_SHORT = { LOSE_WEIGHT: 'Giảm cân', GAIN_MUSCLE: 'Tăng cơ', MAINT
 
 export default function Family() {
   const { household, refreshHousehold } = useAuth();
-  const [tab, setTab] = useState('plan');
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(['plan', 'grocery', 'members', 'settings'].includes(params.get('tab')) ? params.get('tab') : 'plan');
   const [logging, setLogging] = useState(false);
   const plans = useAsync(() => api.get('/household/plans'), []);
   const [planId, setPlanId] = useState(null);
@@ -74,6 +76,10 @@ function PlanTab({ plans, planId, setPlanId, hasFamily }) {
   const [f, setF] = useState({ startDate: todayISO(), days: 7 });
   const [busy, setBusy] = useState(false);
   const [busyMeal, setBusyMeal] = useState(null);
+  const [showGen, setShowGen] = useState(false);
+  useEffect(() => {
+    if (plans.data && plans.data.length === 0) setShowGen(true);
+  }, [plans.data]);
   const plan = useAsync(() => (planId ? api.get(`/household/plans/${planId}`) : Promise.resolve(null)), [planId]);
 
   const generate = async (e) => {
@@ -83,6 +89,7 @@ function PlanTab({ plans, planId, setPlanId, hasFamily }) {
       const p = await api.post('/household/plans/generate', { startDate: f.startDate, days: Number(f.days) });
       await plans.reload();
       setPlanId(p.id);
+      setShowGen(false);
       toast('Đã lập thực đơn mâm cơm cho cả nhà');
     } catch (err) {
       toast(err.message, 'error');
@@ -109,28 +116,35 @@ function PlanTab({ plans, planId, setPlanId, hasFamily }) {
 
   return (
     <div className="stack">
-      <form className="card row" onSubmit={generate} style={{ alignItems: 'flex-end' }}>
-        <Field label="Bắt đầu từ">
-          <input type="date" value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} />
-        </Field>
-        <Field label="Số ngày">
-          <select value={f.days} onChange={(e) => setF({ ...f, days: e.target.value })}>
-            {[3, 7, 14].map((d) => <option key={d} value={d}>{d} ngày</option>)}
-          </select>
-        </Field>
-        <button className="btn" disabled={busy || !hasFamily}>{busy ? 'Đang tính mâm cho cả nhà…' : 'Lập thực đơn mâm mới'}</button>
+      <div className="card row" style={{ alignItems: 'flex-end' }}>
         {plans.data?.length > 0 && (
-          <Field label="Thực đơn đã lập">
+          <Field label="Thực đơn đang xem">
             <select value={planId ?? ''} onChange={(e) => setPlanId(Number(e.target.value))}>
               {plans.data.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
             </select>
           </Field>
         )}
-        {planId && <button type="button" className="btn danger sm" onClick={remove}>Xóa</button>}
-      </form>
+        {planId && <button type="button" className="btn ghost sm" onClick={remove}>Xóa thực đơn này</button>}
+        <span className="grow" />
+        {!showGen && <button type="button" className="btn soft" disabled={!hasFamily} onClick={() => setShowGen(true)}>+ Lập thực đơn mới</button>}
+        {showGen && (
+          <form className="row" onSubmit={generate} style={{ alignItems: 'flex-end' }}>
+            <Field label="Bắt đầu từ">
+              <input type="date" value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} />
+            </Field>
+            <Field label="Số ngày">
+              <select value={f.days} onChange={(e) => setF({ ...f, days: e.target.value })}>
+                {[3, 7, 14].map((d) => <option key={d} value={d}>{d} ngày</option>)}
+              </select>
+            </Field>
+            <button className="btn" disabled={busy || !hasFamily}>{busy ? 'Đang tính mâm cho cả nhà…' : 'Lập thực đơn'}</button>
+            {plans.data?.length > 0 && <button type="button" className="btn ghost" onClick={() => setShowGen(false)}>Hủy</button>}
+          </form>
+        )}
+      </div>
       {plan.loading && planId && <Loading text="Đang tải thực đơn…" />}
       <ErrorBox error={plan.error} />
-      {!planId && <Empty>{hasFamily ? 'Chưa có thực đơn. Chọn ngày bắt đầu và bấm "Lập thực đơn mâm mới".' : 'Thêm thành viên ở tab "Thành viên" để lập thực đơn chung.'}</Empty>}
+      {!planId && <Empty>{hasFamily ? 'Chưa có thực đơn. Chọn ngày bắt đầu và bấm "Lập thực đơn".' : 'Thêm thành viên ở tab "Thành viên" để lập thực đơn chung.'}</Empty>}
       {plan.data && <MamPlanView key={plan.data.id} plan={plan.data} onLogMeal={logMeal} busyMeal={busyMeal} />}
     </div>
   );
@@ -243,7 +257,7 @@ function MembersTab({ household, refresh }) {
           </div>
         </div>
       ))}
-      <small className="muted">Hồ sơ của bạn sửa ở trang "Hồ sơ & mục tiêu". Xóa thành viên sẽ xóa luôn nhật ký của người đó.</small>
+      <small className="muted">Hồ sơ của bạn sửa ở trang Hồ sơ (bấm vào avatar). Xóa thành viên sẽ xóa luôn nhật ký của người đó.</small>
       {deleting && (
         <Modal title="Xóa thành viên khỏi gia đình?" onClose={() => setDeleting(null)} width={480}>
           <div className="stack">

@@ -6,36 +6,47 @@ import { ROLE_LABEL } from '../utils.js';
 import { useToast } from './ui.jsx';
 import Icon, { BrandMark } from './Icon.jsx';
 
-const NAV = {
-  USER: [
-    { section: 'Hằng ngày' },
-    { to: '/', ico: 'home', label: 'Tổng quan', end: true },
-    { to: '/diary', ico: 'book', label: 'Nhật ký ăn uống' },
-    { to: '/activity', ico: 'activity', label: 'Vận động' },
-    { section: 'Kế hoạch & phân tích' },
-    { to: '/family', ico: 'tray', label: 'Mâm cơm gia đình', ownerOnly: true },
-    { to: '/meal-plans', ico: 'plan', label: 'Thực đơn & đi chợ' },
-    { to: '/progress', ico: 'trend', label: 'Tiến trình cơ thể' },
-    { to: '/reports', ico: 'bars', label: 'Báo cáo' },
-    { section: 'Dữ liệu & hỗ trợ' },
-    { to: '/foods', ico: 'leaf', label: 'Thực phẩm & công thức' },
-    { to: '/experts', ico: 'doctor', label: 'Chuyên gia', selfOnly: true },
-    { to: '/consult', ico: 'chat', label: 'Tư vấn & lịch hẹn', selfOnly: true },
-    { to: '/profile', ico: 'user', label: 'Hồ sơ & mục tiêu' },
-  ],
-  EXPERT: [
-    { section: 'Cổng chuyên gia' },
-    { to: '/expert', ico: 'users', label: 'Khách hàng', end: true },
-    { to: '/consult', ico: 'chat', label: 'Tư vấn & lịch hẹn' },
-    { to: '/foods', ico: 'leaf', label: 'Thực phẩm' },
-    { to: '/expert/profile', ico: 'user', label: 'Hồ sơ chuyên gia' },
-  ],
-  ADMIN: [
-    { section: 'Quản trị' },
-    { to: '/admin', ico: 'settings', label: 'Bảng điều khiển', end: true },
-    { to: '/foods', ico: 'leaf', label: 'CSDL thực phẩm' },
-  ],
-};
+/**
+ * Điều hướng theo việc hằng ngày: vài mục chính luôn trong tầm một chạm,
+ * mục phụ nằm dưới vạch ngăn (máy tính) hoặc trong "Thêm" (điện thoại).
+ */
+export function navFor(role, { hasFamily = false, acting = null } = {}) {
+  if (role === 'USER') {
+    return {
+      primary: [
+        { to: '/', ico: 'home', label: 'Hôm nay', end: true },
+        { to: '/diary', ico: 'book', label: 'Nhật ký' },
+        hasFamily && !acting ? { to: '/family', ico: 'tray', label: 'Mâm cơm' } : { to: '/meal-plans', ico: 'plan', label: 'Thực đơn' },
+        { to: '/progress', ico: 'trend', label: 'Tiến trình' },
+      ],
+      secondary: [
+        ...(hasFamily && !acting ? [{ to: '/meal-plans', ico: 'plan', label: 'Thực đơn cá nhân' }] : []),
+        { to: '/foods', ico: 'leaf', label: 'Thực phẩm' },
+        ...(acting ? [] : [{ to: '/experts', ico: 'doctor', label: 'Chuyên gia' }]),
+      ],
+      profile: '/profile',
+    };
+  }
+  if (role === 'EXPERT') {
+    return {
+      primary: [
+        { to: '/expert', ico: 'users', label: 'Khách hàng', end: true },
+        { to: '/consult', ico: 'chat', label: 'Tư vấn' },
+        { to: '/foods', ico: 'leaf', label: 'Thực phẩm' },
+      ],
+      secondary: [],
+      profile: '/expert/profile',
+    };
+  }
+  return {
+    primary: [
+      { to: '/admin', ico: 'settings', label: 'Quản trị', end: true },
+      { to: '/foods', ico: 'leaf', label: 'Thực phẩm' },
+    ],
+    secondary: [],
+    profile: null,
+  };
+}
 
 /** Nhắc uống nước định kỳ: thông báo trình duyệt (nếu được cho phép) + toast trong app. */
 function useWaterReminder(user, acting) {
@@ -80,42 +91,53 @@ function MemberSwitcher({ household, acting, setActing }) {
   );
 }
 
+const navClass = ({ isActive }) => `nav-link ${isActive ? 'active' : ''}`;
+
 export default function Layout() {
   const { user, meta, logout, household, acting, setActing } = useAuth();
-  const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const nav = useNavigate();
   const loc = useLocation();
   useWaterReminder(user, acting);
 
   useEffect(() => {
-    setOpen(false);
-  }, [loc.pathname]);
-  useEffect(() => {
     if (user.role !== 'USER') return;
     api.get('/alerts?unread=true&limit=1').then((d) => setUnread(d.unread)).catch(() => {});
   }, [user, loc.pathname, acting]);
 
-  const initials = user.fullName.split(' ').slice(-1)[0]?.[0] ?? '?';
+  const hasFamily = (household?.members.length ?? 0) > 1;
+  const { primary, secondary, profile } = navFor(user.role, { hasFamily, acting });
+  const initials = initialOf(acting ? acting.fullName : user.fullName);
+  const profileLabel = acting ? `Hồ sơ của ${acting.relation.toLowerCase()} ${acting.fullName}` : 'Hồ sơ của tôi';
+  const switchPerson = (id) => {
+    setActing(id);
+    // Trang chỉ dành cho người quản lý gia đình thì quay về Hôm nay khi chuyển sang xem thay.
+    if (id && ['/family', '/experts'].includes(loc.pathname)) nav('/');
+  };
+
   return (
     <div className="shell">
-      <aside className={`sidebar ${open ? 'open' : ''}`}>
+      <aside className="sidebar">
         <div className="brand">
           <BrandMark /> ViNutri
         </div>
-        {NAV[user.role].filter((n) => !(acting && n.selfOnly)).map((n, i) =>
-          n.section ? (
-            <div className="nav-section" key={i}>
-              {n.section}
-            </div>
-          ) : (
-            <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-              <Icon name={n.ico} /> {n.label}
-            </NavLink>
-          ),
-        )}
+        {primary.map((n) => (
+          <NavLink key={n.to} to={n.to} end={n.end} className={navClass}>
+            <Icon name={n.ico} /> {n.label}
+          </NavLink>
+        ))}
+        {secondary.length > 0 && <div className="nav-divider" />}
+        {secondary.map((n) => (
+          <NavLink key={n.to} to={n.to} className={({ isActive }) => `nav-link minor ${isActive ? 'active' : ''}`}>
+            <Icon name={n.ico} /> {n.label}
+          </NavLink>
+        ))}
         <div className="sidebar-foot">
-          <div className="who-name">{user.fullName}</div>
+          {profile ? (
+            <NavLink to={profile} className="who-name">{user.fullName}</NavLink>
+          ) : (
+            <div className="who-name">{user.fullName}</div>
+          )}
           <div className="muted">{ROLE_LABEL[user.role]}</div>
           <button className="btn ghost sm mt" onClick={() => { logout(); nav('/login'); }}>
             <Icon name="logout" size={16} /> Đăng xuất
@@ -124,26 +146,29 @@ export default function Layout() {
       </aside>
       <div className="main">
         <header className="topbar">
-          <button className="btn ghost icon menu-toggle" onClick={() => setOpen((o) => !o)} aria-label="Menu">
-            <Icon name="menu" />
-          </button>
           <div className="muted today-label">
             {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })}
             {meta?.today?.lunar && <span>, ngày {meta.today.lunar.label} âm lịch</span>}
           </div>
-          {user.role === 'USER' && <MemberSwitcher household={household} acting={acting} setActing={(id) => { setActing(id); if (loc.pathname === '/family') nav('/'); }} />}
+          {user.role === 'USER' && <MemberSwitcher household={household} acting={acting} setActing={switchPerson} />}
           <div className="who">
             {user.role === 'USER' && (
-              <button className="btn ghost sm" onClick={() => nav('/?alerts=1')} title="Cảnh báo dinh dưỡng">
+              <button className="btn ghost sm" onClick={() => nav('/?alerts=1')} title="Cảnh báo dinh dưỡng" aria-label={`Cảnh báo dinh dưỡng${unread ? `, ${unread} chưa xem` : ''}`}>
                 <Icon name="bell" size={18} /> {unread > 0 && <span className="badge red">{unread}</span>}
               </button>
             )}
-            <div className="avatar">{initials}</div>
+            {profile ? (
+              <NavLink to={profile} className="avatar" title={profileLabel} aria-label={profileLabel}>{initials}</NavLink>
+            ) : (
+              <div className="avatar">{initials}</div>
+            )}
           </div>
         </header>
         {acting && (
           <div className="acting-banner">
-            Đang xem và ghi thay hồ sơ của <b>{acting.relation} {acting.fullName}</b> ({acting.age} tuổi{acting.isChild ? ', trẻ em' : ''}).
+            <span>
+              Đang xem và ghi thay hồ sơ của <b>{acting.relation} {acting.fullName}</b> ({acting.age} tuổi{acting.isChild ? ', trẻ em' : ''}).
+            </span>
             <button className="btn ghost sm" onClick={() => setActing(null)}>Quay về hồ sơ của tôi</button>
           </div>
         )}
@@ -151,6 +176,16 @@ export default function Layout() {
           <Outlet key={acting?.id ?? 'self'} />
         </div>
       </div>
+      <nav className="tabbar" aria-label="Điều hướng chính">
+        {primary.map((n) => (
+          <NavLink key={n.to} to={n.to} end={n.end} className={navClass}>
+            <Icon name={n.ico} /> <span>{n.label}</span>
+          </NavLink>
+        ))}
+        <NavLink to="/more" className={navClass}>
+          <Icon name="more" /> <span>Thêm</span>
+        </NavLink>
+      </nav>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { ErrorBox, Field, Loading, Stat, useAsync, useToast } from '../../compon
 import { fmtDate, fmtDateTime, fmtNum, todayISO } from '../../utils.js';
 
 
-export default function Activity() {
+export default function Activity({ embedded = false }) {
   const toast = useToast();
   const types = useAsync(() => api.get('/exercise/types'), []);
   const workouts = useAsync(() => api.get('/workouts'), []);
@@ -48,12 +48,11 @@ export default function Activity() {
   const avgSteps = metrics.data?.length ? metrics.data.reduce((s, m) => s + m.steps, 0) / metrics.data.length : 0;
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Vận động & thiết bị sức khỏe</h1>
-          <p>Calo đốt cháy = MET × 3,5 × cân nặng (kg) ÷ 200 × số phút.</p>
+      {!embedded && (
+        <div className="page-head">
+          <h1>Vận động</h1>
         </div>
-      </div>
+      )}
       <div className="grid g4 mb">
         <Stat label="Buổi tập (14 ngày)" value={workouts.data?.length ?? '–'} />
         <Stat label="Calo đốt (14 ngày)" value={fmtNum(totalKcal)} sub="kcal" />

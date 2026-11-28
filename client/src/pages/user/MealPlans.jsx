@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import PlanView from '../../components/PlanView.jsx';
@@ -36,9 +37,12 @@ function GenerateForm({ onDone, aiAvailable }) {
       <label className="check">
         <input type="checkbox" checked={f.withAdvice} onChange={(e) => setF({ ...f, withAdvice: e.target.checked })} /> Kèm lời khuyên {aiAvailable ? 'từ AI Gemini' : '(theo luật – chưa cấu hình AI)'}
       </label>
-      <div className="notice">
-        Thuật toán lọc món theo <b>chế độ ăn, bệnh lý, món kiêng</b>, chia năng lượng theo bữa rồi chọn tham lam tổ hợp món có điểm phạt thấp nhất. Điểm phạt tính trên độ lệch kcal và macro, việc vượt ngân sách và việc lặp món. Bữa sau tự bù phần thiếu hoặc thừa của bữa trước.
-      </div>
+      <details className="more-detail">
+        <summary>Thuật toán chọn món thế nào?</summary>
+        <p className="muted">
+          Lọc món theo chế độ ăn, bệnh lý và món kiêng, chia năng lượng theo bữa rồi chọn tổ hợp món có điểm phạt thấp nhất (lệch kcal và macro, vượt ngân sách, lặp món). Bữa sau tự bù phần thiếu hoặc thừa của bữa trước.
+        </p>
+      </details>
       <button className="btn" disabled={busy}>{busy ? 'Đang lập thực đơn...' : 'Lập thực đơn'}</button>
     </form>
   );
@@ -81,7 +85,8 @@ function Grocery({ planId }) {
 
 export default function MealPlans() {
   const toast = useToast();
-  const { meta } = useAuth();
+  const { meta, acting, household } = useAuth();
+  const canStartFamily = !acting && household != null && household.members.length < 2;
   const list = useAsync(() => api.get('/meal-plans'), []);
   const [selected, setSelected] = useState(null);
   const [tab, setTab] = useState('menu');
@@ -120,12 +125,15 @@ export default function MealPlans() {
   return (
     <>
       <div className="page-head">
-        <div>
-          <h1>Thực đơn & danh sách đi chợ</h1>
-          <p>Thực đơn tuần theo TDEE, macro, chi phí và sở thích; bác sĩ/HLV có thể kê thực đơn trị liệu.</p>
-        </div>
+        <h1>Thực đơn</h1>
         <button className="btn" onClick={() => setCreating(true)}>Lập thực đơn mới</button>
       </div>
+      {canStartFamily && (
+        <div className="notice row between mb">
+          <span>Nấu cho cả nhà? Thêm người cùng ăn để lập một mâm chung, mỗi người một khẩu phần.</span>
+          <Link className="btn soft sm" to="/family?tab=members">Thêm người cùng ăn</Link>
+        </div>
+      )}
       <ErrorBox error={list.error} />
       {list.data?.length === 0 && (
         <div className="card">

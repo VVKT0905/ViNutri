@@ -224,8 +224,10 @@ export default function MamPlanView({ plan, onLogMeal, busyMeal }) {
         </div>
       ))}
 
-      <div className="grid g2">
-        <div className="card">
+      <details className="card more-detail">
+        <summary>Bữa riêng và tổng cả ngày của từng người</summary>
+        <div className="grid g2 mt">
+        <div>
           <h3>Bữa riêng của từng người</h3>
           {day.meals.filter((m) => !m.shared).length === 0 && <small className="muted">Hôm nay mọi bữa đều ăn chung.</small>}
           {day.meals
@@ -243,7 +245,7 @@ export default function MamPlanView({ plan, onLogMeal, busyMeal }) {
               </div>
             ))}
         </div>
-        <div className="card">
+        <div>
           <h3>Cả ngày so với hạn mức</h3>
           {day.totals.map((t) => {
             const m = byId[t.memberId];
@@ -261,7 +263,8 @@ export default function MamPlanView({ plan, onLogMeal, busyMeal }) {
           })}
           <small className="muted">Chi phí cả ngày khoảng {fmtVnd(day.priceVnd)} (ngân sách {fmtVnd(plan.budgetVnd)}).</small>
         </div>
-      </div>
+        </div>
+      </details>
     </div>
   );
 }

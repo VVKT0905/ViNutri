@@ -220,8 +220,7 @@ export default function Foods() {
     <>
       <div className="page-head">
         <div>
-          <h1>{user.role === 'ADMIN' ? 'Quản lý CSDL thực phẩm' : 'Thực phẩm & công thức'}</h1>
-          <p>Tra cứu calo, macro và vi chất; {user.role === 'ADMIN' ? 'thêm/sửa thực phẩm hệ thống.' : 'tự thêm thực phẩm hoặc tạo công thức riêng.'}</p>
+          <h1>{user.role === 'ADMIN' ? 'Cơ sở dữ liệu thực phẩm' : 'Thực phẩm & công thức'}</h1>
         </div>
         <div className="row">
           <button className="btn ghost" onClick={() => setView({ type: 'new-food' })}>+ Thực phẩm</button>

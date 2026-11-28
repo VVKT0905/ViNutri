@@ -114,7 +114,7 @@ export function ReportBody({ r }) {
   );
 }
 
-export default function Reports() {
+export default function Reports({ embedded = false }) {
   const toast = useToast();
   const [range, setRange] = useState({ from: addDays(todayISO(), -6), to: todayISO() });
   const r = useAsync(() => api.get(`/reports${qs(range)}`), [range.from, range.to]);
@@ -128,22 +128,20 @@ export default function Reports() {
   };
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Báo cáo & phân tích dinh dưỡng</h1>
-          <p>Xu hướng tiêu thụ, cân bằng vi chất; xuất PDF/Excel để gửi bác sĩ hoặc huấn luyện viên.</p>
+      {!embedded && (
+        <div className="page-head">
+          <h1>Báo cáo dinh dưỡng</h1>
         </div>
-        <div className="row">
-          <button className="btn ghost" onClick={() => download('pdf')}>Tải PDF</button>
-          <button className="btn ghost" onClick={() => download('xlsx')}>Tải Excel</button>
-        </div>
-      </div>
+      )}
       <div className="card mb row">
         <button className="chip" onClick={() => preset(7)}>7 ngày</button>
         <button className="chip" onClick={() => preset(14)}>14 ngày</button>
         <button className="chip" onClick={() => preset(30)}>30 ngày</button>
         <Field label="Từ"><input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></Field>
         <Field label="Đến"><input type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></Field>
+        <span className="grow" />
+        <button className="btn ghost" onClick={() => download('pdf')}>Tải PDF</button>
+        <button className="btn ghost" onClick={() => download('xlsx')}>Tải Excel</button>
       </div>
       <ErrorBox error={r.error} />
       {r.loading ? <Loading /> : r.data && <ReportBody r={r.data} />}

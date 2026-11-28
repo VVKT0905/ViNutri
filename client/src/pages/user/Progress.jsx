@@ -44,7 +44,7 @@ export function ProgressCharts({ items }) {
   );
 }
 
-export default function Progress() {
+export default function Progress({ embedded = false }) {
   const toast = useToast();
   const [range, setRange] = useState('quarter');
   const p = useAsync(() => api.get(`/progress?range=${range}`), [range]);
@@ -67,12 +67,11 @@ export default function Progress() {
   const last = p.data?.items.filter((i) => i.weightKg != null).at(-1);
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Tiến trình cơ thể</h1>
-          <p>Biến động cân nặng, số đo vòng và % mỡ theo thời gian.</p>
+      {!embedded && (
+        <div className="page-head">
+          <h1>Cân nặng & số đo</h1>
         </div>
-      </div>
+      )}
       <Tabs value={range} onChange={setRange} tabs={[{ value: 'week', label: 'Tuần' }, { value: 'month', label: 'Tháng' }, { value: 'quarter', label: '3 tháng' }, { value: 'year', label: 'Năm' }]} />
       <ErrorBox error={p.error} />
       {!p.data ? <Loading /> : (

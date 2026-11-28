@@ -13,9 +13,9 @@ export default function PlanView({ days, targetKcal, onApplyDay, onRemoveItem, r
               <h3 style={{ textTransform: 'capitalize' }}>{fmtDay(d.date)}</h3>
               <span className={`badge ${ratio > 1.1 || ratio < 0.85 ? 'orange' : 'green'}`}>{fmtNum(kcal)} kcal</span>
             </div>
-            {d.nutrients && (
-              <small className="muted">
-                Đ {fmtNum(d.nutrients.protein)} g · TB {fmtNum(d.nutrients.carbs)} g · B {fmtNum(d.nutrients.fat)} g · Xơ {fmtNum(d.nutrients.fiber)} g{d.priceVnd ? ` · ~${fmtVnd(d.priceVnd)}` : ''}
+            {d.priceVnd > 0 && (
+              <small className="muted" title={d.nutrients ? `Đạm ${fmtNum(d.nutrients.protein)} g · Tinh bột ${fmtNum(d.nutrients.carbs)} g · Béo ${fmtNum(d.nutrients.fat)} g · Xơ ${fmtNum(d.nutrients.fiber)} g` : undefined}>
+                Khoảng {fmtVnd(d.priceVnd)}
               </small>
             )}
             {MEALS.map((m) => {

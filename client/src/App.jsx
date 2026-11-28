@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import { Loading } from './components/ui.jsx';
 import Layout from './components/Layout.jsx';
@@ -8,11 +8,9 @@ import Dashboard from './pages/user/Dashboard.jsx';
 import Profile from './pages/user/Profile.jsx';
 import Foods from './pages/user/Foods.jsx';
 import Diary from './pages/user/Diary.jsx';
-import Activity from './pages/user/Activity.jsx';
-import Progress from './pages/user/Progress.jsx';
 import MealPlans from './pages/user/MealPlans.jsx';
-import Reports from './pages/user/Reports.jsx';
-import Experts from './pages/user/Experts.jsx';
+import { ExpertsHub, ProgressHub } from './pages/user/Hubs.jsx';
+import More from './pages/shared/More.jsx';
 import ExpertHome from './pages/expert/ExpertHome.jsx';
 import ClientDetail from './pages/expert/ClientDetail.jsx';
 import ExpertProfile from './pages/expert/ExpertProfile.jsx';
@@ -21,6 +19,15 @@ import Consult from './pages/shared/Consult.jsx';
 import Family from './pages/user/Family.jsx';
 
 const HOME = { USER: '/', EXPERT: '/expert', ADMIN: '/admin' };
+
+/** Người dùng xem tin nhắn trong trang Chuyên gia; chuyên gia vẫn có trang Tư vấn riêng. */
+function ConsultRoute() {
+  const { user } = useAuth();
+  const { search } = useLocation();
+  const extra = new URLSearchParams(search);
+  extra.set('tab', 'consult');
+  return user.role === 'USER' ? <Navigate to={`/experts?${extra}`} replace /> : <Consult />;
+}
 
 function Protected({ roles, children }) {
   const { user } = useAuth();
@@ -47,13 +54,14 @@ export default function App() {
         <Route path="profile" element={<Protected roles={['USER']}><Profile /></Protected>} />
         <Route path="foods" element={<Foods />} />
         <Route path="diary" element={<Protected roles={['USER']}><Diary /></Protected>} />
-        <Route path="activity" element={<Protected roles={['USER']}><Activity /></Protected>} />
-        <Route path="progress" element={<Protected roles={['USER']}><Progress /></Protected>} />
+        <Route path="activity" element={<Navigate to="/progress?tab=activity" replace />} />
+        <Route path="progress" element={<Protected roles={['USER']}><ProgressHub /></Protected>} />
         <Route path="family" element={<Protected roles={['USER']}><Family /></Protected>} />
         <Route path="meal-plans" element={<Protected roles={['USER']}><MealPlans /></Protected>} />
-        <Route path="reports" element={<Protected roles={['USER']}><Reports /></Protected>} />
-        <Route path="experts" element={<Protected roles={['USER']}><Experts /></Protected>} />
-        <Route path="consult" element={<Protected roles={['USER', 'EXPERT']}><Consult /></Protected>} />
+        <Route path="reports" element={<Navigate to="/progress?tab=reports" replace />} />
+        <Route path="experts" element={<Protected roles={['USER']}><ExpertsHub /></Protected>} />
+        <Route path="consult" element={<Protected roles={['USER', 'EXPERT']}><ConsultRoute /></Protected>} />
+        <Route path="more" element={<More />} />
         <Route path="expert" element={<Protected roles={['EXPERT']}><ExpertHome /></Protected>} />
         <Route path="expert/profile" element={<Protected roles={['EXPERT']}><ExpertProfile /></Protected>} />
         <Route path="expert/clients/:id" element={<Protected roles={['EXPERT']}><ClientDetail /></Protected>} />

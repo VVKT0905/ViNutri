@@ -120,7 +120,7 @@ function Appointments({ connection, items, reload }) {
   );
 }
 
-export default function Consult() {
+export default function Consult({ embedded = false }) {
   const { user } = useAuth();
   const toast = useToast();
   const [params] = useSearchParams();
@@ -144,12 +144,11 @@ export default function Consult() {
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Tư vấn & lịch hẹn</h1>
-          <p>Nhắn tin trực tiếp và đặt lịch tư vấn video call (Jitsi Meet) giữa người dùng và chuyên gia.</p>
+      {!embedded && (
+        <div className="page-head">
+          <h1>Tin nhắn & lịch hẹn</h1>
         </div>
-      </div>
+      )}
       <ErrorBox error={conns.error} />
       {conns.loading ? <Loading /> : conns.data.length === 0 ? (
         <div className="card"><Empty>Chưa có kết nối nào. {user.role === 'USER' && <Link to="/experts">Tìm chuyên gia</Link>}</Empty></div>

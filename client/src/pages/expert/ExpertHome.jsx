@@ -26,7 +26,6 @@ export default function ExpertHome() {
       <div className="page-head">
         <div>
           <h1>Khách hàng của tôi</h1>
-          <p>Theo dõi nhật ký ăn uống và chỉ số của khách hàng/bệnh nhân từ xa.</p>
         </div>
       </div>
       <div className="grid g4 mb">

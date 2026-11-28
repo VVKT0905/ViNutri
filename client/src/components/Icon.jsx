@@ -107,6 +107,15 @@ const PATHS = {
   ),
   spark: <path d="M12 4v4M12 16v4M4 12h4M16 12h4M6.5 6.5l2.5 2.5M15 15l2.5 2.5M6.5 17.5 9 15M15 9l2.5-2.5" />,
   download: <path d="M12 4.5v10M8 10.5l4 4 4-4M5 19.5h14" />,
+  more: (
+    <>
+      <rect x="4.5" y="4.5" width="6" height="6" rx="1.5" />
+      <rect x="13.5" y="4.5" width="6" height="6" rx="1.5" />
+      <rect x="4.5" y="13.5" width="6" height="6" rx="1.5" />
+      <rect x="13.5" y="13.5" width="6" height="6" rx="1.5" />
+    </>
+  ),
+  chevron: <path d="m9 6 6 6-6 6" />,
 };
 
 export default function Icon({ name, size = 20, className = '', title }) {

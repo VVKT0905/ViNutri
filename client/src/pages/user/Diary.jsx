@@ -50,10 +50,7 @@ export default function Diary() {
   return (
     <>
       <div className="page-head">
-        <div>
-          <h1>Nhật ký ăn uống</h1>
-          <p>Ghi lại món ăn theo từng bữa – theo gram, ml hoặc khẩu phần.</p>
-        </div>
+        <h1>Nhật ký</h1>
         <div className="row">
           <button className="btn ghost" onClick={() => setDate(addDays(date, -1))}>←</button>
           <input type="date" value={date} max={addDays(todayISO(), 14)} onChange={(e) => e.target.value && setDate(e.target.value)} />
@@ -89,14 +86,11 @@ export default function Diary() {
                       <div className="list-item" key={e.id}>
                         <div className="grow">
                           <div style={{ fontWeight: 600 }}>{e.food.name}</div>
-                          <small>
-                            {e.unit === 'SERVING' ? `${fmtNum(e.quantity, 2)} × ${e.food.servingLabel}` : `${fmtNum(e.quantity)} ${e.unit === 'ML' ? 'ml' : 'g'}`} · {fmtNum(e.grams)} {e.food.unit} ·{' '}
-                            <span className="badge">{ENTRY_SOURCE_LABEL[e.source]}</span>
+                          <small className="muted">
+                            {e.unit === 'SERVING' ? `${fmtNum(e.quantity, 2)} × ${e.food.servingLabel}` : `${fmtNum(e.quantity)} ${e.unit === 'ML' ? 'ml' : 'g'}`}
+                            {e.source !== 'MANUAL' && <> · <span className="badge">{ENTRY_SOURCE_LABEL[e.source]}</span></>}
                           </small>
                         </div>
-                        <small style={{ width: 150, textAlign: 'right' }}>
-                          Đ {fmtNum(e.nutrients.protein)} · TB {fmtNum(e.nutrients.carbs)} · B {fmtNum(e.nutrients.fat)}
-                        </small>
                         <b style={{ width: 80, textAlign: 'right' }}>{fmtNum(e.nutrients.kcal)} kcal</b>
                         <button className="btn ghost icon sm" title="Sửa" onClick={() => setEditing(e)}>Sửa</button>
                         <button className="btn ghost icon sm" title="Xóa" onClick={() => remove(e.id)}>Xóa</button>
@@ -116,27 +110,27 @@ export default function Diary() {
                   <MacroRow label="Đạm" value={d.totals.protein} max={d.target.proteinG} color="var(--protein)" />
                   <MacroRow label="Tinh bột" value={d.totals.carbs} max={d.target.carbsG} color="var(--carbs)" />
                   <MacroRow label="Chất béo" value={d.totals.fat} max={d.target.fatG} color="var(--fat)" />
-                  <MacroRow label="Chất xơ" value={d.totals.fiber} max={d.target.fiberG} />
-                  <MacroRow label="Đường" value={d.totals.sugar} max={d.target.sugarMaxG} limit />
-                  <MacroRow label="Natri" value={d.totals.sodium} max={d.target.sodiumMaxMg} unit="mg" limit />
-                  <MacroRow label="Béo bão hòa" value={d.totals.satFat} max={d.target.satFatMaxG} limit />
-                  <MacroRow label="Nước" value={d.waterMl} max={d.target.waterMl} unit="ml" color="var(--blue)" />
                 </>
               ) : (
                 <small>Nhập hồ sơ để xem hạn mức.</small>
               )}
-            </div>
-            <div className="card">
-              <h3>Vi chất trong ngày</h3>
-              <table>
-                <tbody>
-                  <tr><td>Canxi</td><td className="num">{fmtNum(d.totals.calcium)} mg</td></tr>
-                  <tr><td>Sắt</td><td className="num">{fmtNum(d.totals.iron, 1)} mg</td></tr>
-                  <tr><td>Vitamin C</td><td className="num">{fmtNum(d.totals.vitaminC)} mg</td></tr>
-                  <tr><td>Vitamin D</td><td className="num">{fmtNum(d.totals.vitaminD, 1)} µg</td></tr>
-                  <tr><td>Cholesterol</td><td className="num">{fmtNum(d.totals.cholesterol)} mg</td></tr>
-                </tbody>
-              </table>
+              <details className="more-detail">
+                <summary>Giới hạn, nước và vi chất</summary>
+                {d.target && <MacroRow label="Chất xơ" value={d.totals.fiber} max={d.target.fiberG} />}
+                {d.target && <MacroRow label="Đường" value={d.totals.sugar} max={d.target.sugarMaxG} limit />}
+                {d.target && <MacroRow label="Natri" value={d.totals.sodium} max={d.target.sodiumMaxMg} unit="mg" limit />}
+                {d.target && <MacroRow label="Béo bão hòa" value={d.totals.satFat} max={d.target.satFatMaxG} limit />}
+                <MacroRow label="Nước" value={d.waterMl} max={d.target?.waterMl ?? 2000} unit="ml" color="var(--blue)" />
+                <table className="mt">
+                  <tbody>
+                    <tr><td>Canxi</td><td className="num">{fmtNum(d.totals.calcium)} mg</td></tr>
+                    <tr><td>Sắt</td><td className="num">{fmtNum(d.totals.iron, 1)} mg</td></tr>
+                    <tr><td>Vitamin C</td><td className="num">{fmtNum(d.totals.vitaminC)} mg</td></tr>
+                    <tr><td>Vitamin D</td><td className="num">{fmtNum(d.totals.vitaminD, 1)} µg</td></tr>
+                    <tr><td>Cholesterol</td><td className="num">{fmtNum(d.totals.cholesterol)} mg</td></tr>
+                  </tbody>
+                </table>
+              </details>
             </div>
           </div>
         </div>

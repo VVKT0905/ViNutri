@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { fmtNum } from '../utils.js';
 import Icon from './Icon.jsx';
 
@@ -176,6 +177,27 @@ export function Field({ label, children, hint }) {
       {children}
       {hint && <small>{hint}</small>}
     </label>
+  );
+}
+
+/** Trang có nhiều tab, tab đang mở nằm trên URL (?tab=) để bấm Back và chia sẻ link đúng tab. */
+export function TabbedPage({ title, tabs, keepMounted = false }) {
+  const [params, setParams] = useSearchParams();
+  const current = tabs.find((t) => t.value === params.get('tab')) ?? tabs[0];
+  return (
+    <>
+      <div className="page-head">
+        <h1>{title}</h1>
+      </div>
+      <Tabs tabs={tabs} value={current.value} onChange={(v) => setParams(v === tabs[0].value ? {} : { tab: v }, { replace: true })} />
+      {keepMounted
+        ? tabs.map((t) => (
+            <div key={t.value} hidden={t.value !== current.value}>
+              {t.render()}
+            </div>
+          ))
+        : current.render()}
+    </>
   );
 }
 

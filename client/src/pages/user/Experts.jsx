@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { ErrorBox, Field, Loading, Modal, useAsync, useToast } from '../../components/ui.jsx';
 import { fmtDateTime, STATUS_LABEL } from '../../utils.js';
 
-export default function Experts() {
+export default function Experts({ embedded = false }) {
   const toast = useToast();
   const { meta } = useAuth();
   const experts = useAsync(() => api.get('/experts'), []);
@@ -34,15 +33,14 @@ export default function Experts() {
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Kết nối chuyên gia</h1>
-          <p>Bác sĩ, chuyên gia dinh dưỡng, huấn luyện viên đã được xác minh. Họ chỉ xem được dữ liệu sau khi bạn kết nối, và bạn có thể hủy bất cứ lúc nào.</p>
+      {!embedded && (
+        <div className="page-head">
+          <h1>Chuyên gia</h1>
         </div>
-        <Link className="btn ghost" to="/consult">Tư vấn & lịch hẹn</Link>
-      </div>
+      )}
       <div className="card mb">
         <h2>Kết nối của tôi</h2>
+        <small className="muted">Chuyên gia chỉ xem được dữ liệu của bạn khi đã kết nối. Bạn hủy lúc nào cũng được.</small>
         <ErrorBox error={conns.error} />
         {conns.data?.length === 0 && <small className="muted">Bạn chưa kết nối với chuyên gia nào.</small>}
         {conns.data?.map((c) => (
