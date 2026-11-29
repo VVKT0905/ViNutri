@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { config } from '../config.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+import { loginIpLimiter, loginLimiter, registerLimiter } from '../middleware/security.js';
 import { actAs } from '../middleware/actAs.js';
 import { Dependent } from '../domain/User.js';
 import { formatLunar, solarToLunar } from '../domain/LunarCalendar.js';
@@ -43,15 +44,20 @@ r.get('/meta', (_req, res) => {
     })(),
   });
 });
-r.post('/auth/register', (req, res) => res.status(201).json(AuthService.register(req.body || {})));
-r.post('/auth/login', (req, res) => res.json(AuthService.login(req.body || {})));
+r.post('/auth/register', registerLimiter, (req, res) => res.status(201).json(AuthService.register(req.body || {})));
+r.post('/auth/login', loginIpLimiter, loginLimiter, (req, res) => res.json(AuthService.login(req.body || {})));
 
 // ========== Cần đăng nhập ==========
 r.use(requireAuth);
 r.use(actAs);
 r.get('/auth/me', (req, res) => res.json({ user: req.user }));
-r.post('/auth/change-password', (req, res) => {
-  AuthService.changePassword(req.user, req.body || {});
+r.post('/auth/change-password', (req, res) => res.json({ ok: true, ...AuthService.changePassword(req.user, req.body || {}) }));
+r.post('/auth/logout-all', (req, res) => {
+  AuthService.logoutAll(req.user);
+  res.json({ ok: true });
+});
+r.delete('/auth/me', (req, res) => {
+  AuthService.deleteAccount(req.user, req.body || {});
   res.json({ ok: true });
 });
 

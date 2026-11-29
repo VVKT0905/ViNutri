@@ -92,6 +92,14 @@ export const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 3,
+    name: 'token_version',
+    up(db) {
+      // Tăng khi đổi mật khẩu / đăng xuất mọi thiết bị => mọi token cũ mất hiệu lực
+      db.exec('ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0');
+    },
+  },
 ];
 
 /** Áp dụng các migration chưa chạy; trả về phiên bản hiện tại. */

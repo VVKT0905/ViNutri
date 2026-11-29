@@ -29,10 +29,33 @@ export const config = {
     timeoutMs: 10000,
   },
   clientDist: path.resolve(SERVER_ROOT, '..', 'client', 'dist'),
+  publicDir: path.join(SERVER_ROOT, 'public'),
   fontsDir: path.join(SERVER_ROOT, 'assets', 'fonts'),
   maxUploadBytes: 6 * 1024 * 1024,
+  // Nguồn được gọi API từ trình duyệt khác máy chủ: app Android (Capacitor) chạy giao diện ở https://localhost
+  corsOrigins: (process.env.CORS_ORIGINS || 'https://localhost,capacitor://localhost,http://localhost')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
+  rateLimit: {
+    loginPerEmail: Number(process.env.RATE_LOGIN_PER_EMAIL || 10),
+    loginPerIp: Number(process.env.RATE_LOGIN_PER_IP || 100),
+    registerPerIp: Number(process.env.RATE_REGISTER_PER_IP || 20),
+  },
+  backup: {
+    enabled: process.env.BACKUP_ENABLED !== 'false',
+    dir: process.env.BACKUP_DIR || path.join(SERVER_ROOT, 'data', 'backups'),
+    keep: Number(process.env.BACKUP_KEEP || 7),
+  },
+  // Production: đặt mật khẩu riêng cho tài khoản quản trị demo (không dùng mật khẩu công khai trong README)
+  adminPassword: process.env.ADMIN_PASSWORD || '',
 };
 
-if (config.isProduction && config.jwtSecret === DEFAULT_SECRET) {
-  console.warn('[ViNutri] CẢNH BÁO: đang dùng JWT_SECRET mặc định. Hãy đặt JWT_SECRET trong server/.env khi deploy.');
+/** Không cho chạy production với khóa ký JWT mặc định hoặc quá ngắn. */
+export function assertProductionConfig(cfg = config) {
+  if (!cfg.isProduction) return;
+  if (!cfg.jwtSecret || cfg.jwtSecret === DEFAULT_SECRET || cfg.jwtSecret.length < 32) {
+    throw new Error('JWT_SECRET phải được đặt (ít nhất 32 ký tự ngẫu nhiên) khi NODE_ENV=production');
+  }
 }
+

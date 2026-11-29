@@ -46,6 +46,23 @@ export const UserRepository = {
     q.run('UPDATE users SET password_hash = ? WHERE id = ?', passwordHash, id);
   },
 
+  tokenVersion(id) {
+    return q.get('SELECT token_version AS v FROM users WHERE id = ?', id)?.v ?? 0;
+  },
+
+  bumpTokenVersion(id) {
+    q.run('UPDATE users SET token_version = token_version + 1 WHERE id = ?', id);
+  },
+
+  /** Xóa tài khoản và mọi dữ liệu (khóa ngoại ON DELETE CASCADE lo phần còn lại, kể cả thành viên phụ thuộc). */
+  deleteAccount(id) {
+    transaction(() => {
+      q.run('DELETE FROM chat_messages WHERE sender_id = ?', id);
+      q.run('DELETE FROM chat_messages WHERE sender_id IN (SELECT id FROM users WHERE managed_by = ?)', id);
+      q.run('DELETE FROM users WHERE id = ?', id);
+    });
+  },
+
   updateName(id, fullName) {
     q.run('UPDATE users SET full_name = ? WHERE id = ?', fullName, id);
   },

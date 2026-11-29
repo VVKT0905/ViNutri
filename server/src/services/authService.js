@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { Dependent, User } from '../domain/User.js';
 import { UserRepository } from '../repositories/userRepository.js';
+import { DEMO_EMAILS } from '../db/demoAccounts.js';
 import { badRequest, check, conflict, forbidden, unauthorized } from '../utils/common.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -44,7 +45,12 @@ export const AuthService = {
   },
 
   issueToken(user) {
-    return jwt.sign({ sub: user.id, role: user.role }, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
+    return jwt.sign({ sub: user.id, role: user.role, tv: UserRepository.tokenVersion(user.id) }, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
+  },
+
+  /** Tài khoản demo dùng chung (mật khẩu công khai): không cho đổi mật khẩu, xóa hay đăng xuất hàng loạt. */
+  guardDemo(user) {
+    if (DEMO_EMAILS.includes(user.email)) throw forbidden('Tài khoản demo dùng chung nên không đổi mật khẩu hay xóa được. Hãy tạo tài khoản riêng để thử.');
   },
 
   /** Giải mã token và nạp người dùng hiện tại. */
@@ -57,14 +63,31 @@ export const AuthService = {
     }
     const user = UserRepository.findById(Number(payload.sub));
     if (!user) throw unauthorized();
+    if ((payload.tv ?? 0) !== UserRepository.tokenVersion(user.id)) throw unauthorized('Phiên đăng nhập đã kết thúc, vui lòng đăng nhập lại');
     if (!user.isActive()) throw forbidden('Tài khoản đã bị khóa');
     return user;
   },
 
   changePassword(user, { currentPassword, newPassword }) {
+    this.guardDemo(user);
     const fresh = UserRepository.findByEmail(user.email);
     if (!fresh.verifyPassword(String(currentPassword || ''))) throw badRequest('Mật khẩu hiện tại không đúng');
     this.validatePassword(newPassword);
     UserRepository.updatePassword(user.id, User.hashPassword(newPassword));
+    UserRepository.bumpTokenVersion(user.id);
+    return { token: this.issueToken(user) };
+  },
+
+  logoutAll(user) {
+    this.guardDemo(user);
+    UserRepository.bumpTokenVersion(user.id);
+  },
+
+  deleteAccount(user, { password }) {
+    if (user instanceof Dependent) throw forbidden();
+    this.guardDemo(user);
+    const fresh = UserRepository.findByEmail(user.email);
+    if (!fresh.verifyPassword(String(password || ''))) throw badRequest('Mật khẩu không đúng');
+    UserRepository.deleteAccount(user.id);
   },
 };
