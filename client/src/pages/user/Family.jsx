@@ -64,7 +64,7 @@ export default function Family() {
 
       {tab === 'plan' && <PlanTab plans={plans} planId={planId} setPlanId={setPlanId} hasFamily={hasFamily} />}
       {tab === 'grocery' && (planId ? <GroceryTab planId={planId} /> : <Empty>Chưa có thực đơn gia đình.</Empty>)}
-      {tab === 'members' && <MembersTab household={household} refresh={refreshHousehold} />}
+      {tab === 'members' && <MembersTab household={household} refresh={refreshHousehold} autoAdd={params.get('add') === '1'} />}
       {tab === 'settings' && <SettingsTab household={household} refresh={refreshHousehold} />}
       {logging && <MamLogDialog onClose={() => setLogging(false)} />}
     </>
@@ -195,9 +195,9 @@ function GroceryTab({ planId }) {
   );
 }
 
-function MembersTab({ household, refresh }) {
+function MembersTab({ household, refresh, autoAdd = false }) {
   const toast = useToast();
-  const [editing, setEditing] = useState(null); // null | 'new' | member
+  const [editing, setEditing] = useState(autoAdd ? 'new' : null); // null | 'new' | member
   const [deleting, setDeleting] = useState(null); // member chờ xác nhận xóa
   const [busy, setBusy] = useState(false);
   const submit = async (data) => {

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
+import GettingStarted from '../../components/GettingStarted.jsx';
 import TodayTray from '../../components/TodayTray.jsx';
 import { AlertItem, ErrorBox, LimitBar, Loading, MacroRow, Ring, useAsync, useToast } from '../../components/ui.jsx';
 import { fmtNum, mealLabel, todayISO } from '../../utils.js';
@@ -35,6 +36,8 @@ export default function Dashboard() {
   if (day.loading && !day.data) return <Loading />;
   if (day.error) return <ErrorBox error={day.error} />;
   const d = day.data;
+  // Tài khoản mới chưa có chỉ số cơ thể: đi thẳng vào phần thiết lập 3 bước.
+  if (!d.target && !acting) return <Navigate to="/welcome" replace />;
   if (!d.target) {
     return (
       <div className="card">
@@ -80,6 +83,7 @@ export default function Dashboard() {
         <h1>{acting ? `${acting.relation} ${firstName}` : `Xin chào, ${firstName}`}</h1>
         <Link className="btn" to="/diary">+ Ghi bữa ăn</Link>
       </div>
+      {!acting && <GettingStarted />}
 
       <div className="grid g3">
         <div className="card span2">

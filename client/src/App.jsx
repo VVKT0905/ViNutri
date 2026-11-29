@@ -11,6 +11,7 @@ import Diary from './pages/user/Diary.jsx';
 import MealPlans from './pages/user/MealPlans.jsx';
 import { ExpertsHub, ProgressHub } from './pages/user/Hubs.jsx';
 import More from './pages/shared/More.jsx';
+import Onboarding from './pages/user/Onboarding.jsx';
 import ExpertHome from './pages/expert/ExpertHome.jsx';
 import ClientDetail from './pages/expert/ClientDetail.jsx';
 import ExpertProfile from './pages/expert/ExpertProfile.jsx';
@@ -43,6 +44,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={user ? <Navigate to={HOME[user.role]} replace /> : <Login />} />
       <Route path="/register" element={user ? <Navigate to={HOME[user.role]} replace /> : <Register />} />
+      <Route path="/welcome" element={<Protected roles={['USER']}><Onboarding /></Protected>} />
       <Route
         element={
           <Protected>

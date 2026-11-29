@@ -293,6 +293,28 @@ td.num, th.num { text-align: right; }
   .today-label { display: none; }
 }
 
+/* ===== Tài khoản mới: thiết lập 3 bước, thẻ Bắt đầu ===== */
+.onboard { max-width: 640px; margin: 40px auto; padding: 0 16px 48px; }
+.onboard-head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+.onboard-head h1 { margin: 0 0 2px; font-size: 1.6rem; }
+.onboard-head p { margin: 0; }
+.onboard-steps { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0 0 16px; }
+.onboard-steps li { flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--radius-sm); background: #fff; border: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
+.onboard-steps li.on { border-color: var(--primary); color: var(--primary); font-weight: 700; }
+.onboard-steps li.done { color: var(--green); }
+.onboard-steps .num { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-50); font-size: 0.8rem; font-weight: 700; }
+.onboard-card .btn { align-self: flex-start; }
+.onboard-result { background: var(--primary-50); color: #22356e; border-radius: var(--radius-sm); padding: 12px 14px; }
+.start-list { list-style: none; margin: 0; padding: 0; }
+.start-list li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.start-list li:last-child { border-bottom: 0; }
+.start-list li a { display: flex; flex-direction: column; color: var(--ink); }
+.start-list li a:hover { text-decoration: none; color: var(--primary); }
+.start-list li.done { color: var(--muted); text-decoration: line-through; }
+.start-list .tick { width: 22px; height: 22px; flex: 0 0 auto; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; color: #fff; }
+.start-list li.done .tick { background: var(--green); border-color: var(--green); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 /* ===== Gọn giao diện: chi tiết gập, mâm hôm nay ===== */
 .mb0 { margin-bottom: 0; }
 details.more-detail > summary { cursor: pointer; color: var(--primary); font-weight: 600; padding: 6px 0; list-style: none; }
