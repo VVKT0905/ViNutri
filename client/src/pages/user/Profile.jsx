@@ -3,6 +3,7 @@ import { api } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { ErrorBox, Field, Loading, Stat, TabbedPage, useAsync, useToast } from '../../components/ui.jsx';
 import { fmtNum, VEGETARIAN_DAYS } from '../../utils.js';
+import AccountPanel from '../../components/AccountPanel.jsx';
 
 function BodyForm({ body, meta, onSaved }) {
   const toast = useToast();
@@ -245,6 +246,7 @@ export default function Profile() {
         { value: 'body', label: 'Cơ thể & mục tiêu', render: basics },
         ...(target ? [{ value: 'targets', label: 'Hạn mức', render: () => <TargetForm target={target} recommended={recommended} onSaved={p.setData} /> }] : []),
         { value: 'settings', label: 'Nhắc nhở & cài đặt', render: () => <SettingsForm settings={settings} onSaved={(s) => p.setData({ ...p.data, settings: s })} /> },
+        ...(acting ? [] : [{ value: 'account', label: 'Tài khoản', render: () => <AccountPanel /> }]),
       ]}
     />
   );

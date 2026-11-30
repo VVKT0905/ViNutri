@@ -1,0 +1,19 @@
+{
+  "appId": "com.vinutri.wict",
+  "appName": "ViNutri",
+  "webDir": "dist-android",
+  "backgroundColor": "#F1F4F0",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#F1F4F0",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 400,
+      "launchFadeOutDuration": 150
+    }
+  }
+}

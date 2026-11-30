@@ -56,6 +56,9 @@ export class ApiError extends Error {
 let onUnauthorized = () => {};
 export const setUnauthorizedHandler = (fn) => (onUnauthorized = fn);
 
+/** Gốc URL của API: rỗng = cùng origin (web); app Android (Capacitor) đặt VITE_API_BASE trong .env.android. */
+const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
+
 async function request(method, path, body, { raw = false } = {}) {
   const headers = {};
   const token = tokenStore.get();
@@ -69,7 +72,7 @@ async function request(method, path, body, { raw = false } = {}) {
   }
   let res;
   try {
-    res = await fetch(`/api${path}`, { method, headers, body: payload });
+    res = await fetch(`${API_BASE}/api${path}`, { method, headers, body: payload });
   } catch {
     throw new ApiError(0, 'Không kết nối được máy chủ');
   }
@@ -87,7 +90,7 @@ export const api = {
   get: (p) => request('GET', p),
   post: (p, b = {}) => request('POST', p, b),
   put: (p, b = {}) => request('PUT', p, b),
-  del: (p) => request('DELETE', p),
+  del: (p, body) => request('DELETE', p, body),
   upload: (p, formData) => request('POST', p, formData),
   /** Tải file (PDF/Excel) kèm token rồi lưu xuống máy. */
   async download(p, fallbackName) {

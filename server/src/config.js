@@ -28,7 +28,7 @@ export const config = {
     baseUrl: process.env.OFF_BASE_URL || 'https://world.openfoodfacts.org',
     timeoutMs: 10000,
   },
-  clientDist: path.resolve(SERVER_ROOT, '..', 'client', 'dist'),
+  clientDist: process.env.CLIENT_DIST || path.resolve(SERVER_ROOT, '..', 'client', 'dist'),
   publicDir: path.join(SERVER_ROOT, 'public'),
   fontsDir: path.join(SERVER_ROOT, 'assets', 'fonts'),
   maxUploadBytes: 6 * 1024 * 1024,

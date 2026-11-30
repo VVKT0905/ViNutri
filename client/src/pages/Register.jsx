@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { SITE } from '../components/AccountPanel.jsx';
 import { useAuth } from '../auth.jsx';
 import { Field } from '../components/ui.jsx';
 import { AuthHero } from './Login.jsx';
@@ -77,6 +78,13 @@ export default function Register() {
               <div className="notice">Hồ sơ chuyên gia cần quản trị viên duyệt trước khi nhận khách hàng.</div>
             </>
           )}
+          <label className="check consent">
+            <input type="checkbox" required />
+            <span>
+              Tôi đồng ý để ViNutri lưu và xử lý thông tin sức khỏe tôi nhập theo{' '}
+              <a href={`${SITE}/privacy`} target="_blank" rel="noreferrer">chính sách quyền riêng tư</a>.
+            </span>
+          </label>
           <button className="btn" disabled={busy}>
             {busy ? 'Đang tạo...' : 'Đăng ký'}
           </button>

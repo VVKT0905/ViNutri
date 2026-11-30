@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bảng màu ViNutri: men lam (navy) và men ngọc (porcelain) -->
+    <color name="vinutri_navy">#233F8C</color>
+    <color name="vinutri_porcelain">#F1F4F0</color>
+</resources>
