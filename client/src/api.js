@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 const TOKEN_KEY = 'vinutri_token';
 
 export const tokenStore = {
@@ -98,6 +99,23 @@ export const api = {
     const blob = await res.blob();
     const cd = res.headers.get('Content-Disposition') || '';
     const name = /filename="([^"]+)"/.exec(cd)?.[1] || fallbackName;
+    if (Capacitor.isNativePlatform()) {
+      // WebView Android không tải được blob: lưu vào bộ nhớ đệm của app rồi mở hộp chia sẻ (lưu, gửi Zalo, email…)
+      const [{ Filesystem, Directory }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+      const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache });
+      try {
+        await Share.share({ title: name, files: [uri] });
+      } catch {
+        // người dùng đóng hộp chia sẻ
+      }
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
